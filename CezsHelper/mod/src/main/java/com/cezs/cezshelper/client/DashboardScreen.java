@@ -49,16 +49,19 @@ public final class DashboardScreen extends BridgeScreen {
     @Override
     protected void init() {
         layout();
-        keyBox = new EditBox(this.font, cx + 8, cy + 30, Math.min(cw - 16, 260), 16, Component.literal("API key"));
-        keyBox.setMaxLength(64);
-        keyBox.setValue(data.config.apiKey);
-        keyBox.visible = page == Page.SETTINGS;
-        addRenderableWidget(keyBox);
+        keyBox = null;
+        if (page == Page.SETTINGS) { // the text box only exists on the Settings page
+            keyBox = new EditBox(this.font, cx + 8, cy + 30, Math.min(cw - 16, 260), 16, Component.literal("API key"));
+            keyBox.setMaxLength(64);
+            keyBox.setValue(data.config.apiKey);
+            addRenderableWidget(keyBox);
+        }
     }
 
     private void go(Page p) {
+        boolean rebuild = (page == Page.SETTINGS) != (p == Page.SETTINGS);
         page = p; scroll = 0;
-        if (keyBox != null) keyBox.visible = p == Page.SETTINGS;
+        if (rebuild) rebuildWidgets();
     }
 
     // ------------------------------------------------------------------ frame
@@ -504,7 +507,7 @@ public final class DashboardScreen extends BridgeScreen {
     private static long next(long[] o, long cur) { for (int i = 0; i < o.length; i++) if (o[i] == cur) return o[(i + 1) % o.length]; return o[0]; }
 
     private void save() {
-        data.config.apiKey = keyBox.getValue().trim();
+        if (keyBox != null) data.config.apiKey = keyBox.getValue().trim();
         data.config.save();
         saveNote = data.config.apiKey.isBlank() ? "Key cleared." : "Saved - loading your profile…";
         data.refresh();

@@ -37,7 +37,16 @@ jobs:
           -Pminecraft_dep='${{ matrix.dep }}'
           -Pfabric_api_version=${{ matrix.fapi }}
       - name: List built jars
-        run: ls -la CezsHelper/mod/build/libs
+        if: always()
+        run: ls -la CezsHelper/mod/build/libs || true
+      - name: Diagnostics (API names in this Minecraft version)
+        if: always() && matrix.mc == '26.4'
+        run: |
+          JAR=$(find ~/.gradle -name '*.jar' -path '*26.4*' | grep -i -E 'minecraft.*(client|merged)' | head -1)
+          echo "jar: $JAR"
+          for c in net.minecraft.client.MouseHandler net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.components.AbstractWidget; do
+            javap -cp "$JAR" $c | grep -i -E 'mouse|pos|visible|class' || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: cezshelper-mc${{ matrix.mc }}
@@ -45,6 +54,25 @@ jobs:
             CezsHelper/mod/build/libs/*.jar
             !CezsHelper/mod/build/libs/*-sources.jar
           if-no-files-found: error
+
+  publish:
+    name: Save jars to the builds branch
+    needs: mod
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: jars, pattern: 'cezshelper-mc*', merge-multiple: true }
+      - name: Push jars
+        run: |
+          ls -la jars
+          cd jars
+          git init -q -b builds
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Jars from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds
 
   web:
     name: Mobile app (GitHub Pages)
