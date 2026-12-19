@@ -50,6 +50,13 @@ jobs:
           javap -p -cp "$JAR" net.minecraft.client.MouseHandler || true
           echo "== Screen mouse methods"
           javap -p -cp "$JAR" net.minecraft.client.gui.screens.Screen | grep -i -E 'mouse|click|extract' || true
+          echo "== onButton bytecode"
+          javap -c -p -cp "$JAR" net.minecraft.client.MouseHandler | sed -n '/void onButton/,/^$/p' | head -150 || true
+          echo "== MouseButtonEvent"
+          javap -p -cp "$JAR" net.minecraft.client.input.MouseButtonEvent || true
+          FAPI=$(find ~/.gradle -name 'fabric-screen-api-v1*.jar' | grep -v sources | head -1)
+          echo "fapi: $FAPI"
+          javap -cp "$FAPI" net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents 'net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$AllowMouseClick' 'net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents$BeforeMouseClick' || true
           echo "== AbstractWidget"
           javap -p -cp "$JAR" net.minecraft.client.gui.components.AbstractWidget | grep -i -E 'mouse|click|extract|visible' || true
       - uses: actions/upload-artifact@v4
