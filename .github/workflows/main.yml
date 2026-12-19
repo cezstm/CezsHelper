@@ -40,13 +40,18 @@ jobs:
         if: always()
         run: ls -la CezsHelper/mod/build/libs || true
       - name: Diagnostics (API names in this Minecraft version)
-        if: always() && matrix.mc == '26.4'
+        if: always() && (matrix.mc == '26.3' || matrix.mc == '26.4')
         run: |
-          JAR=$(find ~/.gradle -name '*.jar' -path '*26.4*' | grep -i -E 'minecraft.*(client|merged)' | head -1)
+          JAR=$(find ~/.gradle -name '*.jar' -path '*${{ matrix.mc }}*' | grep -i -E 'minecraft.*(client|merged|common)' | grep -v sources | head -1)
           echo "jar: $JAR"
-          for c in net.minecraft.client.MouseHandler net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.components.AbstractWidget; do
-            javap -cp "$JAR" $c | grep -i -E 'mouse|pos|visible|class' || true
-          done
+          echo "== MouseHandler calls into screens"
+          javap -c -p -cp "$JAR" net.minecraft.client.MouseHandler | grep -E 'invoke.*(Screen|GuiEventListener|ContainerEventHandler)' | sort -u || true
+          echo "== MouseHandler fields/methods"
+          javap -p -cp "$JAR" net.minecraft.client.MouseHandler || true
+          echo "== Screen mouse methods"
+          javap -p -cp "$JAR" net.minecraft.client.gui.screens.Screen | grep -i -E 'mouse|click|extract' || true
+          echo "== AbstractWidget"
+          javap -p -cp "$JAR" net.minecraft.client.gui.components.AbstractWidget | grep -i -E 'mouse|click|extract|visible' || true
       - uses: actions/upload-artifact@v4
         with:
           name: cezshelper-mc${{ matrix.mc }}
