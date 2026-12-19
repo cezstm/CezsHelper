@@ -36,7 +36,9 @@ jobs:
           -Pminecraft_version=${{ matrix.mc }}
           -Pminecraft_dep='${{ matrix.dep }}'
           -Pfabric_api_version=${{ matrix.fapi }}
-      -       - uses: actions/upload-artifact@v4
+      - name: List built jars
+        run: ls -la CezsHelper/mod/build/libs
+      - uses: actions/upload-artifact@v4
         with:
           name: cezshelper-mc${{ matrix.mc }}
           path: |
@@ -55,4 +57,3 @@ jobs:
         with: { path: CezsHelper/web }
       - id: deploy
         uses: actions/deploy-pages@v4
-        
