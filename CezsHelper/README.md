@@ -69,7 +69,9 @@ The key is stored only in your phone's browser. You can also open `web/index.htm
 | `/cezshelper next` | What to work on next |
 | `/cezshelper help` | Command list |
 
-GUI tabs: **Overview, Bazaar, AH, Guide** (pick a skill), **Next, Settings**. Paste your API key in **Settings** and press **Save and load profile**. The mod uses your logged-in account automatically. Settings are saved in `.minecraft/config/cezshelper.json`.
+The `/cezshelper` window has a sidebar with **Dashboard, Bazaar, AH flips, Progression, Next steps** and **Settings**. Paste your API key in **Settings** (Ctrl+V) and press **Save & load**. Click a Bazaar row to search the item, or an AH row to open the auction. Scroll with the mouse wheel.
+
+**Inside `/ah` and `/bz`:** a CezsHelper flip panel appears beside Hypixel's Auction House and Bazaar menus. Click a row to open that auction or search that item. Opening `/ah` starts an AH scan if the last one is over 10 minutes old, and `/bz` refreshes Bazaar prices if they're over 2 minutes old. Both can be turned off in Settings. The mod uses your logged-in account automatically. Settings are saved in `.minecraft/config/cezshelper.json`.
 
 AH flips show `/viewauction <id>`. Type that in chat to open the auction.
 

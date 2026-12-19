@@ -14,6 +14,8 @@ public final class Config {
     public boolean includeBank = true;
     public double bazaarTax = 0.0125;
     public long minAhProfit = 100_000;
+    public boolean menuPanels = true;      // flip panel next to /ah and /bz
+    public boolean autoScanAh = true;      // scan the AH when /ah opens and data is old
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private transient Path path;

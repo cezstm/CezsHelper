@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -34,6 +36,15 @@ public final class CezsHelperClient implements ClientModInitializer {
             if (pendingScreen != null) { Screen s = pendingScreen; pendingScreen = null; ScreenCompat.open(s); }
         });
 
+        // Flip panel beside Hypixel's /ah and /bz chest menus.
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            MarketPanel panel = MarketPanel.forScreen(screen);
+            if (panel != null) {
+                Screens.getWidgets(screen).add(panel);
+                panel.autoRefresh();
+            }
+        });
+
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
             ClientCommands.literal("cezshelper")
                 .executes(ctx -> { openGui(); return 1; })
@@ -56,7 +67,13 @@ public final class CezsHelperClient implements ClientModInitializer {
         if (!cfg.apiKey.isBlank()) DATA.refresh();
     }
 
-    public static void openGui() { pendingScreen = new CezsScreen(); }
+    public static void openGui() { pendingScreen = new DashboardScreen(); }
+
+    /** Sends a chat command (without the slash) to the server, e.g. "viewauction <id>". */
+    public static void runCommand(String command) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() != null) mc.getConnection().sendCommand(command);
+    }
 
     private static void say(CommandContext<FabricClientCommandSource> ctx, String s, ChatFormatting c) {
         ctx.getSource().sendFeedback(Component.literal("[CezsHelper] ").withStyle(ChatFormatting.GOLD).append(Component.literal(s).withStyle(c)));

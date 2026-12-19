@@ -18,6 +18,8 @@ public final class DataManager {
 
     public volatile Progression.Profile profile;
     public volatile JsonObject bazaar;
+    public volatile long bazaarAt;
+    private volatile boolean bzBusy;
     public volatile Map<String, Progression.Table> tables = Map.of();
     public volatile Market.AhIndex ah;
     public volatile List<Market.BzFlip> bzFlips = List.of();
@@ -45,6 +47,7 @@ public final class DataManager {
             try {
                 setStatus("Loading Bazaar...");
                 bazaar = HypixelApi.bazaar().getAsJsonObject("products");
+                bazaarAt = System.currentTimeMillis();
                 try { tables = Progression.tablesFromResource(HypixelApi.skills()); } catch (Exception ignored) {}
                 if (config.apiKey == null || config.apiKey.isBlank()) {
                     setStatus("Bazaar loaded. Add your Hypixel API key in Settings to load your profile.");
@@ -61,6 +64,20 @@ public final class DataManager {
             }
         }, exec);
     }
+
+    /** Bazaar-only refresh, used when the /bz menu opens. Doesn't block other work. */
+    public void refreshBazaar() {
+        if (bzBusy) return;
+        bzBusy = true;
+        CompletableFuture.runAsync(() -> {
+            try { bazaar = HypixelApi.bazaar().getAsJsonObject("products"); bazaarAt = System.currentTimeMillis(); }
+            catch (Exception e) { setStatus("Bazaar refresh failed: " + e.getMessage()); }
+            finally { bzBusy = false; recompute(); }
+        }, exec);
+    }
+
+    public boolean bazaarStale(long maxAgeMs) { return bazaar == null || System.currentTimeMillis() - bazaarAt > maxAgeMs; }
+    public boolean auctionsStale(long maxAgeMs) { return ah == null || System.currentTimeMillis() - ah.scannedAt > maxAgeMs; }
 
     public CompletableFuture<Void> scanAuctions() {
         if (busy) return CompletableFuture.completedFuture(null);

@@ -9,6 +9,12 @@ base { archivesName = project.archives_base_name }
 
 repositories { mavenCentral() }
 
+// Minecraft 26.4 changed the GUI render method signatures, so a tiny version-specific
+// "bridge" (src/v261 or src/v264) is compiled in alongside the shared code.
+def mcParts = project.minecraft_version.tokenize('.').collect { it.toInteger() }
+def bridgeDir = (mcParts[0] > 26 || (mcParts[0] == 26 && mcParts[1] >= 4)) ? 'src/v264/java' : 'src/v261/java'
+sourceSets { main { java { srcDir bridgeDir } } }
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
