@@ -52,7 +52,7 @@ final class Pages {
         if (d.bzFlips.isEmpty()) l.add(new Line("No flips fit your budget right now.", ChatFormatting.GRAY));
         int i = 1;
         for (var f : d.bzFlips.subList(0, Math.min(25, d.bzFlips.size()))) {
-            l.add(new Line(i++ + ". " + f.name() + "  +" + Fmt.coins(f.profit()) + " (" + Fmt.pct(f.pct()) + ")", ChatFormatting.GREEN));
+            l.add(new Line(i++ + ". " + f.name() + "  +" + Fmt.coins(f.perHour()) + "/h (" + Fmt.pct(f.pct()) + ")", ChatFormatting.GREEN));
             l.add(new Line("   Buy order " + Fmt.coins(f.buyOrder()) + " -> sell offer " + Fmt.coins(f.sellOffer())
                     + "  x" + f.units() + "  cost " + Fmt.coins(f.cost()), ChatFormatting.GRAY));
         }
@@ -70,7 +70,7 @@ final class Pages {
         for (var f : d.ahFlips.subList(0, Math.min(25, d.ahFlips.size()))) {
             l.add(new Line(i++ + ". " + f.label() + " [" + f.tier() + "]  +" + Fmt.coins(f.profit()), ChatFormatting.GREEN));
             l.add(new Line("   Buy " + Fmt.coins(f.buy()) + " -> relist " + Fmt.coins(f.sell()) + "  ROI "
-                    + Math.round(f.roi() * 100) + "%  (" + f.listings() + " listed, " + f.sold() + " sold)  /viewauction " + f.uuid(), ChatFormatting.GRAY));
+                    + Math.round(f.roi() * 100) + "%  (sells ~" + Math.round(f.perDay()) + "/day)  /viewauction " + f.uuid(), ChatFormatting.GRAY));
         }
         return l;
     }

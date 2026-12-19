@@ -12,9 +12,10 @@ public final class Market {
 
     // ---------------- Auction House ----------------
     public record Listing(String key, String baseId, String label, long price, String uuid, String tier) {}
-    public record AhFlip(String key, String label, String tier, String uuid, long buy, long sell, long profit, double roi, int listings, int sold) {}
+    public record AhFlip(String key, String label, String tier, String uuid, long buy, long sell, long profit, double roi, int listings, int sold, double perDay) {}
+    /** profit = for the suggested amount; perHour = expected profit per hour at a realistic fill rate. */
     public record BzFlip(String id, String name, double buyOrder, double sellOffer, double margin, double pct,
-                         double weekly, long units, double cost, double profit) {}
+                         double weekly, long units, double cost, double profit, double perHour, double hoursToFill) {}
 
     public static final class AhIndex {
         public final Map<String, List<Listing>> byKey = new HashMap<>();
@@ -24,6 +25,16 @@ public final class Market {
     }
 
     public record ItemKey(String key, String baseId, String label) {}
+
+    /** Skins, dyes, runes and other looks-only items: they sell slowly, so they're hidden by default. */
+    public static boolean isCosmetic(String baseId) {
+        String id = baseId.toUpperCase(Locale.ROOT);
+        return id.contains("SKIN") || id.startsWith("DYE_") || id.contains("RUNE") || id.startsWith("PET_ITEM_SKIN")
+                || id.endsWith("_HAT") || id.startsWith("HAT_") || id.contains("BALLOON") || id.contains("FURNITURE")
+                || id.contains("EMOTE") || id.contains("FIREWORK") || id.contains("_TROPHY") || id.contains("PAINTING")
+                || id.contains("BACKPACK_SKIN") || id.contains("CAKE_SOUL") || id.startsWith("NEW_YEAR_CAKE")
+                || id.contains("ENDER_CHEST_SKIN") || id.contains("PARTY_HAT") || id.contains("_STATUE");
+    }
 
     /** Extras that change an item's price too much to compare it with plain copies. */
     private static final Set<String> SKIP_IF_PRESENT = Set.of("gems", "hot_potato_count", "ability_scroll", "art_of_war_count",
@@ -102,13 +113,23 @@ public final class Market {
                 a.has("tier") ? a.get("tier").getAsString() : "");
     }
 
-    /** Recent BIN sales per item key, built up from /auctions_ended across scans. */
+    /**
+     * Real BIN sales per item key, collected from /auctions_ended every minute while the game runs
+     * and saved between sessions. Used to price flips and to tell fast sellers from slow ones.
+     */
     public static final class SalesLog {
-        private record Sale(long time, long price) {}
-        private final Map<String, Deque<Sale>> byKey = new HashMap<>();
+        private static final long KEEP_MS = 48 * 3600_000L;
+        private static final int MAX_PER_KEY = 80;
+        private final Map<String, Deque<long[]>> byKey = new HashMap<>(); // [time, price]
         private final Set<String> seen = new HashSet<>();
+        private long since = 0;   // when continuous collection started
+        private long lastPoll = 0;
 
         public synchronized void ingest(JsonObject endedJson) {
+            long now = System.currentTimeMillis();
+            // a gap of 10+ minutes between polls means we missed sales: restart the window
+            if (since == 0 || now - lastPoll > 10 * 60_000L) since = now;
+            lastPoll = now;
             if (endedJson == null || !endedJson.has("auctions")) return;
             for (JsonElement el : endedJson.getAsJsonArray("auctions")) {
                 JsonObject a = el.getAsJsonObject();
@@ -117,22 +138,78 @@ public final class Market {
                 if (id == null || !seen.add(id)) continue;
                 ItemKey k = keyOf(a.get("item_bytes").getAsString(), null);
                 if (k == null || k.key() == null) continue;
-                long t = a.has("timestamp") ? a.get("timestamp").getAsLong() : System.currentTimeMillis();
-                byKey.computeIfAbsent(k.key(), x -> new ArrayDeque<>()).addLast(new Sale(t, a.get("price").getAsLong()));
+                long t = a.has("timestamp") ? a.get("timestamp").getAsLong() : now;
+                Deque<long[]> d = byKey.computeIfAbsent(k.key(), x -> new ArrayDeque<>());
+                d.addLast(new long[]{t, a.get("price").getAsLong()});
+                while (d.size() > MAX_PER_KEY) d.pollFirst();
             }
-            long cutoff = System.currentTimeMillis() - 24 * 3600_000L;
-            byKey.values().forEach(d -> { while (!d.isEmpty() && d.peekFirst().time() < cutoff) d.pollFirst(); });
-            byKey.values().removeIf(Deque::isEmpty);
-            if (seen.size() > 200_000) seen.clear();
+            prune(now);
+            if (seen.size() > 300_000) seen.clear();
         }
 
-        public synchronized int count(String key) { var d = byKey.get(key); return d == null ? 0 : d.size(); }
+        private void prune(long now) {
+            byKey.values().forEach(d -> { while (!d.isEmpty() && d.peekFirst()[0] < now - KEEP_MS) d.pollFirst(); });
+            byKey.values().removeIf(Deque::isEmpty);
+        }
+
+        /** Minutes of continuous sale history we have. */
+        public synchronized long windowMinutes() { return since == 0 ? 0 : (System.currentTimeMillis() - since) / 60_000L; }
+
+        /** Sales in the last 24h (or in our window, if shorter). */
+        public synchronized int count(String key) {
+            var d = byKey.get(key);
+            if (d == null) return 0;
+            long cut = System.currentTimeMillis() - 24 * 3600_000L;
+            int n = 0; for (long[] s : d) if (s[0] >= cut) n++;
+            return n;
+        }
+
+        /** Estimated sales per day, scaled from however long we've been collecting. */
+        public synchronized double perDay(String key) {
+            double hours = Math.max(1, Math.min(24, windowMinutes() / 60.0));
+            return count(key) * 24.0 / hours;
+        }
 
         public synchronized double median(String key) {
             var d = byKey.get(key);
             if (d == null || d.isEmpty()) return -1;
-            long[] p = d.stream().mapToLong(Sale::price).sorted().toArray();
+            long[] p = d.stream().mapToLong(x -> x[1]).sorted().toArray();
             return p[p.length / 2];
+        }
+
+        public synchronized void save(java.nio.file.Path file) {
+            try {
+                JsonObject root = new JsonObject();
+                root.addProperty("since", since);
+                root.addProperty("lastPoll", lastPoll);
+                JsonObject all = new JsonObject();
+                byKey.forEach((k, d) -> {
+                    com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+                    for (long[] s : d) { com.google.gson.JsonArray e = new com.google.gson.JsonArray(); e.add(s[0]); e.add(s[1]); arr.add(e); }
+                    all.add(k, arr);
+                });
+                root.add("sales", all);
+                java.nio.file.Files.createDirectories(file.getParent());
+                java.nio.file.Files.writeString(file, root.toString());
+            } catch (Exception ignored) {}
+        }
+
+        public synchronized void load(java.nio.file.Path file) {
+            try {
+                if (!java.nio.file.Files.exists(file)) return;
+                JsonObject root = JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
+                since = root.get("since").getAsLong();
+                lastPoll = root.get("lastPoll").getAsLong();
+                for (var e : root.getAsJsonObject("sales").entrySet()) {
+                    Deque<long[]> d = new ArrayDeque<>();
+                    for (JsonElement x : e.getValue().getAsJsonArray()) {
+                        var a = x.getAsJsonArray();
+                        d.addLast(new long[]{a.get(0).getAsLong(), a.get(1).getAsLong()});
+                    }
+                    byKey.put(e.getKey(), d);
+                }
+                prune(System.currentTimeMillis());
+            } catch (Exception ignored) {}
         }
     }
 
@@ -153,11 +230,19 @@ public final class Market {
      * (and, when we have them, recently sold for). Resale is the lower of: 1 coin under the
      * 2nd-cheapest listing, the median of the next 3 listings, and 98% of the recent sale median.
      */
-    public static List<AhFlip> ahFlips(AhIndex idx, SalesLog sales, double budget, long minProfit) {
+    public static List<AhFlip> ahFlips(AhIndex idx, SalesLog sales, double budget, long minProfit, boolean fastOnly, boolean hideCosmetics) {
+        long window = sales == null ? 0 : sales.windowMinutes();
         List<AhFlip> out = new ArrayList<>();
         for (var e : idx.byKey.entrySet()) {
             List<Listing> g = e.getValue();
             if (g.size() < 6) continue;                       // need a real market
+            if (hideCosmetics && isCosmetic(g.get(0).baseId())) continue;
+            int sold = sales == null ? 0 : sales.count(e.getKey());
+            double perDay = sales == null ? 0 : sales.perDay(e.getKey());
+            if (fastOnly) {
+                // must actually sell: 3+ sales and ~6+ a day once we have 2h of history (2+ sales before that)
+                if (window >= 120 ? (sold < 3 || perDay < 6) : sold < 2) continue;
+            }
             g.sort(Comparator.comparingLong(Listing::price));
             long buy = g.get(0).price();
             if (buy > budget || buy < 1000) continue;
@@ -165,7 +250,6 @@ public final class Market {
             long[] next = {p1, p2, p3};
             Arrays.sort(next);
             double sell = Math.min(p1 - 1, next[1]);
-            int sold = sales == null ? 0 : sales.count(e.getKey());
             if (sold >= 3) {
                 // real sales decide the price
                 sell = Math.min(sell, sales.median(e.getKey()) * 0.98);
@@ -179,14 +263,19 @@ public final class Market {
             double roi = profit / buy;
             if (profit < minProfit || roi < 0.04) continue;
             Listing f = g.get(0);
-            out.add(new AhFlip(e.getKey(), f.label(), f.tier(), f.uuid(), buy, (long) sell, (long) profit, roi, g.size(), sold));
+            out.add(new AhFlip(e.getKey(), f.label(), f.tier(), f.uuid(), buy, (long) sell, (long) profit, roi, g.size(), sold, perDay));
         }
-        // items that actually sell come first, then by profit
-        out.sort(Comparator.comparingInt((AhFlip f) -> f.sold() >= 3 ? 0 : 1).thenComparing(Comparator.comparingLong(AhFlip::profit).reversed()));
+        // best = profit you can realistically repeat: profit x how often it sells (capped at 48/day)
+        out.sort(Comparator.comparingDouble((AhFlip f) -> f.profit() * Math.max(0.5, Math.min(48, f.perDay()))).reversed());
         return out;
     }
 
     // ---------------- Bazaar ----------------
+    /**
+     * Bazaar flips ranked by realistic profit per hour. Your buy order fills when other players
+     * insta-sell; your sell offer fills when they insta-buy. We assume you get ~10% of the slower
+     * side's volume, size the order to about two hours of fills, and skip thin or wild markets.
+     */
     public static List<BzFlip> bzFlips(JsonObject products, double budget, double tax) {
         List<BzFlip> out = new ArrayList<>();
         if (products == null) return out;
@@ -196,19 +285,23 @@ public final class Market {
             JsonObject q = p.getAsJsonObject("quick_status");
             double buyOrder = q.get("sellPrice").getAsDouble(), sellOffer = q.get("buyPrice").getAsDouble();
             if (buyOrder <= 0 || sellOffer <= 0) continue;
-            double weekly = Math.min(q.get("buyMovingWeek").getAsDouble(), q.get("sellMovingWeek").getAsDouble());
-            if (weekly < 50_000) continue;
+            double instaSellsPerHour = q.get("sellMovingWeek").getAsDouble() / 168; // fills our buy order
+            double instaBuysPerHour = q.get("buyMovingWeek").getAsDouble() / 168;   // fills our sell offer
+            double slower = Math.min(instaSellsPerHour, instaBuysPerHour);
             double bo = buyOrder + 0.1, so = sellOffer - 0.1;
+            if (slower * bo < 2_000_000) continue;              // under 2M coins/hour traded: too slow
             double margin = so * (1 - tax) - bo;
             if (margin <= 0) continue;
             double pct = margin / bo;
-            if (pct < 0.02 || pct > 2) continue;
-            double hourly = weekly / 168;
-            long units = (long) Math.max(0, Math.min(Math.min(Math.floor(budget / bo), Math.floor(hourly * 0.05 * 4)), 71680));
+            if (pct < 0.015 || pct > 0.5) continue;              // tiny or suspicious spreads
+            double rate = slower * 0.10;                         // units/hour you can expect
+            long units = (long) Math.max(0, Math.min(Math.min(Math.floor(budget / bo), Math.ceil(rate * 2)), 71680));
             if (units <= 0) continue;
-            out.add(new BzFlip(e.getKey(), Fmt.nice(e.getKey()), bo, so, margin, pct, weekly, units, units * bo, units * margin));
+            double perHour = margin * Math.min(rate, units);
+            out.add(new BzFlip(e.getKey(), Fmt.nice(e.getKey()), bo, so, margin, pct, Math.min(q.get("buyMovingWeek").getAsDouble(), q.get("sellMovingWeek").getAsDouble()),
+                    units, units * bo, units * margin, perHour, units / Math.max(0.01, rate)));
         }
-        out.sort(Comparator.comparingDouble(BzFlip::profit).reversed());
+        out.sort(Comparator.comparingDouble(BzFlip::perHour).reversed());
         return out;
     }
 

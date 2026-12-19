@@ -92,7 +92,8 @@ public final class MarketPanel extends BridgeWidget {
             ry += 8;
         }
         if (total == 0) {
-            String msg = kind == Kind.AH ? (data.ah == null ? (data.busy ? "Scanning the Auction House…" : "Press Scan to find flips") : "No flips fit your budget")
+            String msg = kind == Kind.AH ? (data.ah == null ? (data.busy ? "Scanning the Auction House…" : "Press Scan to find flips")
+                    : data.config.fastSellersOnly && data.sales.windowMinutes() < 120 ? "Learning what sells (" + data.sales.windowMinutes() + "m)…" : "No flips fit your budget")
                     : (data.bazaar == null ? "Loading Bazaar…" : "No flips fit your budget");
             c.textCenter(msg, x + w / 2, ry + 20, Theme.MUTED);
         } else {
@@ -108,15 +109,15 @@ public final class MarketPanel extends BridgeWidget {
                     c.textRight(profit, x + w - 6, ry + 3, Theme.GREEN);
                     final String uuid = f.uuid();
                     hits.add(x + 2, ry, w - 4, ROW, () -> CezsHelperClient.runCommand("viewauction " + uuid));
-                    if (rh) tooltipLine(c, "Buy " + Fmt.coins(f.buy()) + " → relist " + Fmt.coins(f.sell()) + (f.sold() > 0 ? " · sold " + f.sold() + " today" : " · no sales seen yet"), x, y + h - 12, w);
+                    if (rh) tooltipLine(c, "Buy " + Fmt.coins(f.buy()) + " → relist " + Fmt.coins(f.sell()) + " · sells ~" + Math.round(f.perDay()) + "/day", x, y + h - 12, w);
                 } else {
                     var f = data.bzFlips.get(i);
-                    String profit = "+" + Fmt.coins(f.profit());
+                    String profit = "+" + Fmt.coins(f.perHour()) + "/h";
                     c.text(c.trim(f.name(), w - c.width(profit) - 18), x + 6, ry + 3, Theme.INK);
                     c.textRight(profit, x + w - 6, ry + 3, Theme.GREEN);
                     final String name = f.name();
                     hits.add(x + 2, ry, w - 4, ROW, () -> CezsHelperClient.runCommand("bz " + name));
-                    if (rh) tooltipLine(c, "Order " + Fmt.coins(f.buyOrder()) + " → offer " + Fmt.coins(f.sellOffer()) + " · x" + f.units(), x, y + h - 12, w);
+                    if (rh) tooltipLine(c, "Order " + Fmt.coins(f.buyOrder()) + " → offer " + Fmt.coins(f.sellOffer()) + " · x" + f.units() + " · ~" + Math.max(1, Math.round(f.hoursToFill())) + "h", x, y + h - 12, w);
                 }
                 ry += ROW;
             }

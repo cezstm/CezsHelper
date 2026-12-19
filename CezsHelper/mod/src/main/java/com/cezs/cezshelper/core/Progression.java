@@ -145,7 +145,7 @@ public final class Progression {
         if (cheapestNext != Double.MAX_VALUE && cheapestNext > budget) {
             String gap = Fmt.coins(cheapestNext - budget);
             if (bz != null && !bz.isEmpty()) recs.add(new Rec(65, "Money", "You're " + gap + " short of your next gear tier. Best Bazaar flip: "
-                    + bz.get(0).name() + " (~" + Fmt.coins(bz.get(0).profit()) + " per cycle)."));
+                    + bz.get(0).name() + " (~" + Fmt.coins(bz.get(0).perHour()) + "/hour)."));
             if (ah != null && !ah.isEmpty()) recs.add(new Rec(64, "Money", "Best AH flip: " + ah.get(0).label() + " - buy "
                     + Fmt.coins(ah.get(0).buy()) + ", relist " + Fmt.coins(ah.get(0).sell()) + " (+" + Fmt.coins(ah.get(0).profit()) + ")."));
         }

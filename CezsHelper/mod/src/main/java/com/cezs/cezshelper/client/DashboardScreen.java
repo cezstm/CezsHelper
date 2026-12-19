@@ -3,6 +3,7 @@ package com.cezs.cezshelper.client;
 import com.cezs.cezshelper.client.ui.*;
 import com.cezs.cezshelper.core.*;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -49,6 +50,9 @@ public final class DashboardScreen extends BridgeScreen {
     @Override
     protected void init() {
         layout();
+        // Second route for clicks: Fabric's hook inside Minecraft's mouse handler. If we handle the
+        // click here we cancel it, so it isn't processed twice.
+        ScreenMouseEvents.allowMouseClick(this).register((screen, event) -> !(event.button() == 0 && onMouseClick(event.x(), event.y())));
         keyBox = null;
         if (page == Page.SETTINGS) { // the text box only exists on the Settings page
             keyBox = new EditBox(this.font, cx + 8, cy + 30, Math.min(cw - 16, 260), 16, Component.literal("API key"));
@@ -296,7 +300,7 @@ public final class DashboardScreen extends BridgeScreen {
         if (data.bzFlips.isEmpty()) { c.text("-", fx + 7, fy, Theme.MUTED); fy += 11; }
         for (var f : data.bzFlips.subList(0, Math.min(3, data.bzFlips.size()))) {
             c.text(c.trim(f.name(), fw - 60), fx + 7, fy, Theme.INK);
-            c.textRight("+" + Fmt.coins(f.profit()), fx + fw - 7, fy, Theme.GREEN);
+            c.textRight("+" + Fmt.coins(f.perHour()) + "/h", fx + fw - 7, fy, Theme.GREEN);
             fy += 11;
         }
         hits.add(fx, y + 14, fw, fy - y - 14, () -> go(Page.BAZAAR));
@@ -333,7 +337,7 @@ public final class DashboardScreen extends BridgeScreen {
         if (data.bzFlips.isEmpty()) return y - y0 + empty(c, y, "No flips fit your budget", "Try again in a few minutes");
         int r = cx + cw - 6;
         int[] rights = {r - 186, r - 140, r - 96, r - 44, r};
-        y = tableHeader(c, y, new String[]{"Item", "Buy order", "Sell offer", "Amount", "Profit", "Margin"}, rights);
+        y = tableHeader(c, y, new String[]{"Item", "Buy order", "Sell offer", "Amount", "Profit/h", "Margin"}, rights);
         int i = 0;
         for (var f : data.bzFlips.subList(0, Math.min(60, data.bzFlips.size()))) {
             boolean hov = Hits.inside(mx, my, cx, y, cw, 14) && my >= cy && my < cy + ch;
@@ -342,13 +346,13 @@ public final class DashboardScreen extends BridgeScreen {
             c.textRight(Fmt.coins(f.buyOrder()), rights[0], y + 3, Theme.INK);
             c.textRight(Fmt.coins(f.sellOffer()), rights[1], y + 3, Theme.INK);
             c.textRight(String.format("%,d", f.units()), rights[2], y + 3, Theme.MUTED);
-            c.textRight("+" + Fmt.coins(f.profit()), rights[3], y + 3, Theme.GREEN);
+            c.textRight("+" + Fmt.coins(f.perHour()), rights[3], y + 3, Theme.GREEN);
             c.textRight(Fmt.pct(f.pct()), rights[4], y + 3, Theme.TEAL);
             final String name = f.name();
             hits.add(cx, y, cw, 14, () -> CezsHelperClient.runCommand("bz " + name));
             y += 14; i++;
         }
-        c.text("Click a row to search it in the Bazaar.", cx + 2, y + 5, Theme.FAINT);
+        c.text("Ranked by realistic profit per hour (you get ~10% of the trade volume). Click a row to search it.", cx + 2, y + 5, Theme.FAINT);
         return y - y0 + 18;
     }
 
@@ -356,15 +360,19 @@ public final class DashboardScreen extends BridgeScreen {
         int y = y0;
         c.card(cx, y, cw, 24);
         String info = data.ah == null ? "Not scanned yet" : data.ah.count + " BIN auctions · scanned " + ago(data.ah.scannedAt);
-        c.text(info + "   ·   min profit " + Fmt.coins(data.config.minAhProfit), cx + 7, y + 8, Theme.MUTED);
+        long hist = data.sales.windowMinutes();
+        String histTxt = hist < 60 ? hist + "m" : (hist / 60) + "h " + (hist % 60) + "m";
+        c.text(c.trim(info + "   ·   sale history " + histTxt + (data.config.fastSellersOnly ? " · fast sellers only" : ""), cw - 100), cx + 7, y + 8, Theme.MUTED);
         if (data.scanProgress >= 0) c.bar(cx + cw - 90, y + 9, 84, 6, data.scanProgress, Theme.BLUE);
         else button(c, "Scan AH", cx + cw - 62, y + 5, 56, 14, true, !data.busy, data::scanAuctions, mx, my);
         y += 30;
         if (data.ah == null) return y - y0 + empty(c, y, "Scan the Auction House to find flips", "Takes 20-60 seconds · opening /ah also starts a scan");
-        if (data.ahFlips.isEmpty()) return y - y0 + empty(c, y, "No flips fit your budget", "Lower the minimum profit in Settings");
+        if (data.ahFlips.isEmpty()) return y - y0 + empty(c, y, data.config.fastSellersOnly && data.sales.windowMinutes() < 120
+                ? "Learning which items sell (" + data.sales.windowMinutes() + "m of sale history)" : "No flips fit your budget",
+                data.config.fastSellersOnly && data.sales.windowMinutes() < 120 ? "Flips appear as sales are recorded - keep playing for 10-30 min" : "Lower the minimum profit in Settings");
         int r = cx + cw - 6;
-        int[] rights = {r - 150, r - 104, r - 58, r - 22, r};
-        y = tableHeader(c, y, new String[]{"Item", "Buy", "Relist", "Profit", "ROI", "Sold"}, rights);
+        int[] rights = {r - 168, r - 122, r - 76, r - 44, r};
+        y = tableHeader(c, y, new String[]{"Item", "Buy", "Relist", "Profit", "ROI", "Sells/day"}, rights);
         int i = 0;
         for (var f : data.ahFlips.subList(0, Math.min(60, data.ahFlips.size()))) {
             boolean hov = Hits.inside(mx, my, cx, y, cw, 14) && my >= cy && my < cy + ch;
@@ -375,12 +383,12 @@ public final class DashboardScreen extends BridgeScreen {
             c.textRight(Fmt.coins(f.sell()), rights[1], y + 3, Theme.INK);
             c.textRight("+" + Fmt.coins(f.profit()), rights[2], y + 3, Theme.GREEN);
             c.textRight(Math.round(f.roi() * 100) + "%", rights[3], y + 3, Theme.TEAL);
-            c.textRight(f.sold() > 0 ? String.valueOf(f.sold()) : "-", rights[4], y + 3, f.sold() >= 3 ? Theme.GREEN : Theme.FAINT);
+            c.textRight(f.sold() > 0 ? String.valueOf(Math.round(f.perDay())) : "-", rights[4], y + 3, f.perDay() >= 12 ? Theme.GREEN : f.perDay() >= 6 ? Theme.GOLD : Theme.FAINT);
             final String uuid = f.uuid();
             hits.add(cx, y, cw, 14, () -> CezsHelperClient.runCommand("viewauction " + uuid));
             y += 14; i++;
         }
-        c.text("Click a row to open that auction. \"Sold\" = sales seen in the last 24h (builds up while you play).", cx + 2, y + 5, Theme.FAINT);
+        c.text("Ranked by profit x how often it sells. Click a row to open that auction.", cx + 2, y + 5, Theme.FAINT);
         return y - y0 + 18;
     }
 
@@ -478,7 +486,7 @@ public final class DashboardScreen extends BridgeScreen {
         if (!saveNote.isEmpty()) c.text(saveNote, cx + 8, y + 58, Theme.GREEN);
         y += 80;
 
-        c.card(cx, y, cw, 98);
+        c.card(cx, y, cw, 124);
         c.cardTitle(cx, y, cw, "Preferences", Theme.BLUE);
         int ry = y + 19;
         var p = data.profile;
@@ -493,7 +501,9 @@ public final class DashboardScreen extends BridgeScreen {
         ry = settingRow(c, "Bazaar tax", Fmt.pct(data.config.bazaarTax), ry, mx, my, () -> { data.config.bazaarTax = next(TAXES, data.config.bazaarTax); data.config.save(); data.recompute(); });
         ry = settingRow(c, "Minimum AH profit", Fmt.coins(data.config.minAhProfit), ry, mx, my, () -> { data.config.minAhProfit = next(MIN_PROFITS, data.config.minAhProfit); data.config.save(); data.recompute(); });
         ry = settingRow(c, "Flip panel in /ah and /bz", data.config.menuPanels ? "ON" : "OFF", ry, mx, my, () -> { data.config.menuPanels = !data.config.menuPanels; data.config.save(); });
-        settingRow(c, "Auto-scan AH when /ah opens", data.config.autoScanAh ? "ON" : "OFF", ry, mx, my, () -> { data.config.autoScanAh = !data.config.autoScanAh; data.config.save(); });
+        ry = settingRow(c, "Auto-scan AH when /ah opens", data.config.autoScanAh ? "ON" : "OFF", ry, mx, my, () -> { data.config.autoScanAh = !data.config.autoScanAh; data.config.save(); });
+        ry = settingRow(c, "AH: only items that sell fast", data.config.fastSellersOnly ? "ON" : "OFF", ry, mx, my, () -> { data.config.fastSellersOnly = !data.config.fastSellersOnly; data.config.save(); data.recompute(); });
+        settingRow(c, "AH: hide cosmetics (skins, dyes, runes)", data.config.hideCosmetics ? "ON" : "OFF", ry, mx, my, () -> { data.config.hideCosmetics = !data.config.hideCosmetics; data.config.save(); data.recompute(); });
         return wh;
     }
 

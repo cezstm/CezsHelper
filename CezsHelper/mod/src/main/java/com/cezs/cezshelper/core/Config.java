@@ -16,6 +16,8 @@ public final class Config {
     public long minAhProfit = 100_000;
     public boolean menuPanels = true;      // flip panel next to /ah and /bz
     public boolean autoScanAh = true;      // scan the AH when /ah opens and data is old
+    public boolean fastSellersOnly = true; // AH: only items that actually sell regularly
+    public boolean hideCosmetics = true;   // AH: hide skins, dyes, runes etc.
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private transient Path path;
@@ -27,6 +29,8 @@ public final class Config {
         c.path = path;
         return c;
     }
+
+    public Path dir() { return path.getParent(); }
 
     public void save() {
         try { Files.createDirectories(path.getParent()); Files.writeString(path, GSON.toJson(this)); } catch (Exception ignored) {}

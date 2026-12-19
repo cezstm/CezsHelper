@@ -36,6 +36,20 @@ public final class DataManager {
 
     public DataManager(Config config, JsonObject progression, Supplier<String> playerUuid) {
         this.config = config; this.progression = progression; this.playerUuid = playerUuid;
+        java.nio.file.Path salesFile = config.dir().resolve("cezshelper-sales.json");
+        sales.load(salesFile);
+        // collect AH sales every minute in the background, save every 5 minutes
+        ScheduledExecutorService sched = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "CezsHelper-sales"); t.setDaemon(true); return t; });
+        AtomicInteger ticks = new AtomicInteger();
+        sched.scheduleAtFixedRate(() -> {
+            try {
+                sales.ingest(HypixelApi.auctionsEnded());
+                salesAt = System.currentTimeMillis();
+                if (ah != null) recompute();
+                if (ticks.incrementAndGet() % 5 == 0) sales.save(salesFile);
+            } catch (Exception ignored) {}
+        }, 5, 60, TimeUnit.SECONDS);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> sales.save(salesFile)));
     }
 
     public double balance() { var p = profile; return p == null ? 0 : p.purse() + (config.includeBank ? p.bank() : 0); }
@@ -140,7 +154,7 @@ public final class DataManager {
     public synchronized void recompute() {
         double b = profile == null ? 1e12 : balance(); // no profile yet: show flips without a budget cap
         bzFlips = Market.bzFlips(bazaar, b, config.bazaarTax);
-        ahFlips = ah == null ? List.of() : Market.ahFlips(ah, sales, b, config.minAhProfit);
+        ahFlips = ah == null ? List.of() : Market.ahFlips(ah, sales, b, config.minAhProfit, config.fastSellersOnly, config.hideCosmetics);
         if (profile != null) {
             guide = Progression.buildGuide(progression, profile.xp(), tables, bazaar, ah);
             recs = Progression.recommend(guide, b, bzFlips, ahFlips);
