@@ -1,0 +1,55 @@
+name: Build CezsHelper
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  mod:
+    name: Mod for Minecraft ${{ matrix.mc }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '26.1.2', dep: '~26.1', fapi: '0.155.3+26.1.2' }
+          - { mc: '26.2',   dep: '~26.2', fapi: '0.161.0+26.2' }
+          - { mc: '26.3',   dep: '~26.3', fapi: '0.161.0+26.3' }
+          - { mc: '26.4',   dep: '~26.4', fapi: '0.169.2+26.4' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.8.0' }
+      - name: Build jar
+        working-directory: CezsHelper/mod
+        run: >
+          gradle build --no-daemon
+          -Pminecraft_version=${{ matrix.mc }}
+          -Pminecraft_dep='${{ matrix.dep }}'
+          -Pfabric_api_version=${{ matrix.fapi }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cezshelper-mc${{ matrix.mc }}
+          path: CezsHelper/mod/build/libs/cezshelper-*+mc${{ matrix.mc }}.jar
+
+  web:
+    name: Mobile app (GitHub Pages)
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 CezsHelper/tools/build_web.py
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: CezsHelper/web }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        
