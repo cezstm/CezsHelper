@@ -50,6 +50,7 @@ public final class MarketPanel extends BridgeWidget {
     public void autoRefresh() {
         if (kind == Kind.BZ && data.bazaarStale(120_000)) data.refreshBazaar();
         if (kind == Kind.AH && data.config.autoScanAh && data.auctionsStale(10 * 60_000) && !data.busy) data.scanAuctions();
+        if (kind == Kind.AH) data.refreshSales();
     }
 
     private int rowsPerPage() { return Math.max(1, (getHeight() - HEAD - 22) / ROW); }
@@ -107,7 +108,7 @@ public final class MarketPanel extends BridgeWidget {
                     c.textRight(profit, x + w - 6, ry + 3, Theme.GREEN);
                     final String uuid = f.uuid();
                     hits.add(x + 2, ry, w - 4, ROW, () -> CezsHelperClient.runCommand("viewauction " + uuid));
-                    if (rh) tooltipLine(c, "Buy " + Fmt.coins(f.buy()) + " → relist " + Fmt.coins(f.sell()) + " · ROI " + Math.round(f.roi() * 100) + "%", x, y + h - 12, w);
+                    if (rh) tooltipLine(c, "Buy " + Fmt.coins(f.buy()) + " → relist " + Fmt.coins(f.sell()) + (f.sold() > 0 ? " · sold " + f.sold() + " today" : " · no sales seen yet"), x, y + h - 12, w);
                 } else {
                     var f = data.bzFlips.get(i);
                     String profit = "+" + Fmt.coins(f.profit());
@@ -134,6 +135,7 @@ public final class MarketPanel extends BridgeWidget {
             hits.add(px - 16, fy - 2, 10, 12, () -> pageIndex = Math.max(0, pageIndex - 1));
             hits.add(x + w - 6, fy - 2, 8, 12, () -> pageIndex++);
         }
+        hits.publish();
     }
 
     private void tooltipLine(Canvas c, String s, int x, int y, int w) {
@@ -142,5 +144,5 @@ public final class MarketPanel extends BridgeWidget {
     }
 
     @Override
-    protected void onMouseClick(double x, double y) { hits.click(x, y); }
+    protected void onMouseClick(double x, double y) { if (!hits.click(x, y)) { try { hits.click(Mouse.x(), Mouse.y()); } catch (RuntimeException ignored) {} } }
 }

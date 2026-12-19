@@ -95,6 +95,13 @@ public final class DashboardScreen extends BridgeScreen {
         contentHeight = h;
         scroll = Math.max(0, Math.min(scroll, Math.max(0, contentHeight - ch)));
         drawScrollbar(c);
+        hits.publish();
+        // shows briefly after a click that hit nothing - helps diagnose input problems
+        if (System.currentTimeMillis() - missAt < 6000) {
+            String d = "Click at " + missInfo + " · targets " + hits.size() + " · screen " + this.width + "x" + this.height;
+            c.rect(wx, wy + wh + 2, c.width(d) + 8, 11, 0xE0000000);
+            c.text(d, wx + 4, wy + wh + 4, Theme.MUTED);
+        }
     }
 
     private void drawSidebar(Canvas c, int mx, int my) {
@@ -357,7 +364,7 @@ public final class DashboardScreen extends BridgeScreen {
         if (data.ahFlips.isEmpty()) return y - y0 + empty(c, y, "No flips fit your budget", "Lower the minimum profit in Settings");
         int r = cx + cw - 6;
         int[] rights = {r - 150, r - 104, r - 58, r - 22, r};
-        y = tableHeader(c, y, new String[]{"Item", "Buy", "Relist", "Profit", "ROI", "#"}, rights);
+        y = tableHeader(c, y, new String[]{"Item", "Buy", "Relist", "Profit", "ROI", "Sold"}, rights);
         int i = 0;
         for (var f : data.ahFlips.subList(0, Math.min(60, data.ahFlips.size()))) {
             boolean hov = Hits.inside(mx, my, cx, y, cw, 14) && my >= cy && my < cy + ch;
@@ -368,12 +375,12 @@ public final class DashboardScreen extends BridgeScreen {
             c.textRight(Fmt.coins(f.sell()), rights[1], y + 3, Theme.INK);
             c.textRight("+" + Fmt.coins(f.profit()), rights[2], y + 3, Theme.GREEN);
             c.textRight(Math.round(f.roi() * 100) + "%", rights[3], y + 3, Theme.TEAL);
-            c.textRight(String.valueOf(f.listings()), rights[4], y + 3, Theme.MUTED);
+            c.textRight(f.sold() > 0 ? String.valueOf(f.sold()) : "-", rights[4], y + 3, f.sold() >= 3 ? Theme.GREEN : Theme.FAINT);
             final String uuid = f.uuid();
             hits.add(cx, y, cw, 14, () -> CezsHelperClient.runCommand("viewauction " + uuid));
             y += 14; i++;
         }
-        c.text("Click a row to open that auction.", cx + 2, y + 5, Theme.FAINT);
+        c.text("Click a row to open that auction. \"Sold\" = sales seen in the last 24h (builds up while you play).", cx + 2, y + 5, Theme.FAINT);
         return y - y0 + 18;
     }
 
@@ -514,10 +521,18 @@ public final class DashboardScreen extends BridgeScreen {
     }
 
     // ------------------------------------------------------------------ input
+    private long missAt;
+    private String missInfo = "";
+
     @Override
     protected boolean onMouseClick(double x, double y) {
         if (page == Page.SETTINGS && keyBox != null && Hits.inside(x, y, keyBox.getX(), keyBox.getY(), keyBox.getWidth(), keyBox.getHeight())) return false;
         boolean hit = hits.click(x, y);
+        if (!hit) { // fall back to Minecraft's own scaled mouse position
+            int mx = -1, my = -1;
+            try { mx = Mouse.x(); my = Mouse.y(); hit = hits.click(mx, my); } catch (RuntimeException ignored) {}
+            if (!hit) { missAt = System.currentTimeMillis(); missInfo = Math.round(x) + "," + Math.round(y) + " (mouse " + mx + "," + my + ")"; }
+        }
         if (hit && keyBox != null) keyBox.setFocused(false);
         return hit;
     }

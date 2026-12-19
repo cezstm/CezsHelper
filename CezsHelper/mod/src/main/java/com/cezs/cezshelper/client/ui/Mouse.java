@@ -2,15 +2,9 @@ package com.cezs.cezshelper.client.ui;
 
 import net.minecraft.client.Minecraft;
 
-/** GUI-scaled mouse position, read the same way on every 26.x version. */
+/** GUI-scaled mouse position, using Minecraft's own scaling (same method on 26.1 - 26.4). */
 public final class Mouse {
     private Mouse() {}
-    public static int x() {
-        Minecraft mc = Minecraft.getInstance();
-        return (int) (mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / Math.max(1, mc.getWindow().getScreenWidth()));
-    }
-    public static int y() {
-        Minecraft mc = Minecraft.getInstance();
-        return (int) (mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / Math.max(1, mc.getWindow().getScreenHeight()));
-    }
+    public static int x() { Minecraft mc = Minecraft.getInstance(); return (int) mc.mouseHandler.getScaledXPos(mc.getWindow()); }
+    public static int y() { Minecraft mc = Minecraft.getInstance(); return (int) mc.mouseHandler.getScaledYPos(mc.getWindow()); }
 }

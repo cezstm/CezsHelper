@@ -70,7 +70,7 @@ final class Pages {
         for (var f : d.ahFlips.subList(0, Math.min(25, d.ahFlips.size()))) {
             l.add(new Line(i++ + ". " + f.label() + " [" + f.tier() + "]  +" + Fmt.coins(f.profit()), ChatFormatting.GREEN));
             l.add(new Line("   Buy " + Fmt.coins(f.buy()) + " -> relist " + Fmt.coins(f.sell()) + "  ROI "
-                    + Math.round(f.roi() * 100) + "%  (" + f.listings() + " listed)  /viewauction " + f.uuid(), ChatFormatting.GRAY));
+                    + Math.round(f.roi() * 100) + "%  (" + f.listings() + " listed, " + f.sold() + " sold)  /viewauction " + f.uuid(), ChatFormatting.GRAY));
         }
         return l;
     }

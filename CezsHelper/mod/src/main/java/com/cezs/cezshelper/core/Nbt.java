@@ -52,6 +52,18 @@ public final class Nbt {
     }
 
     @SuppressWarnings("unchecked")
+    public static String displayName(Object root) {
+        try {
+            Map<String, Object> r = (Map<String, Object>) root;
+            Map<String, Object> item = (Map<String, Object>) ((List<Object>) r.get("i")).get(0);
+            Map<String, Object> disp = (Map<String, Object>) ((Map<String, Object>) item.get("tag")).get("display");
+            return String.valueOf(disp.get("Name"));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @SuppressWarnings("unchecked")
     public static Map<String, Object> extraAttributes(Object root) {
         try {
             Map<String, Object> r = (Map<String, Object>) root;

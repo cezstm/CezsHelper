@@ -65,5 +65,6 @@ public final class HypixelApi {
     }
     public static JsonObject bazaar() throws IOException { return get(BASE + "/skyblock/bazaar", null); }
     public static JsonObject auctions(int page) throws IOException { return get(BASE + "/skyblock/auctions?page=" + page, null); }
+    public static JsonObject auctionsEnded() throws IOException { return get(BASE + "/skyblock/auctions_ended", null); }
     public static JsonObject skills() throws IOException { return get(BASE + "/resources/skyblock/skills", null); }
 }

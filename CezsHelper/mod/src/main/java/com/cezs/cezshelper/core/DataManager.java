@@ -22,6 +22,8 @@ public final class DataManager {
     private volatile boolean bzBusy;
     public volatile Map<String, Progression.Table> tables = Map.of();
     public volatile Market.AhIndex ah;
+    public final Market.SalesLog sales = new Market.SalesLog();
+    private volatile long salesAt;
     public volatile List<Market.BzFlip> bzFlips = List.of();
     public volatile List<Market.AhFlip> ahFlips = List.of();
     public volatile List<Progression.Skill> guide = List.of();
@@ -76,6 +78,15 @@ public final class DataManager {
         }, exec);
     }
 
+    /** Records the last minute of AH sales; called while /ah is open so sale prices build up. */
+    public void refreshSales() {
+        if (System.currentTimeMillis() - salesAt < 55_000) return;
+        salesAt = System.currentTimeMillis();
+        CompletableFuture.runAsync(() -> {
+            try { sales.ingest(HypixelApi.auctionsEnded()); recompute(); } catch (Exception ignored) {}
+        }, exec);
+    }
+
     public boolean bazaarStale(long maxAgeMs) { return bazaar == null || System.currentTimeMillis() - bazaarAt > maxAgeMs; }
     public boolean auctionsStale(long maxAgeMs) { return ah == null || System.currentTimeMillis() - ah.scannedAt > maxAgeMs; }
 
@@ -85,6 +96,7 @@ public final class DataManager {
         return CompletableFuture.runAsync(() -> {
             try {
                 setStatus("Scanning Auction House...");
+                try { sales.ingest(HypixelApi.auctionsEnded()); salesAt = System.currentTimeMillis(); } catch (Exception ignored) {}
                 JsonObject first = HypixelApi.auctions(0);
                 int total = first.get("totalPages").getAsInt();
                 Market.AhIndex idx = new Market.AhIndex();
@@ -128,7 +140,7 @@ public final class DataManager {
     public synchronized void recompute() {
         double b = profile == null ? 1e12 : balance(); // no profile yet: show flips without a budget cap
         bzFlips = Market.bzFlips(bazaar, b, config.bazaarTax);
-        ahFlips = ah == null ? List.of() : Market.ahFlips(ah, b, config.minAhProfit);
+        ahFlips = ah == null ? List.of() : Market.ahFlips(ah, sales, b, config.minAhProfit);
         if (profile != null) {
             guide = Progression.buildGuide(progression, profile.xp(), tables, bazaar, ah);
             recs = Progression.recommend(guide, b, bzFlips, ahFlips);
