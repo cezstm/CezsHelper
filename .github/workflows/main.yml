@@ -36,10 +36,13 @@ jobs:
           -Pminecraft_version=${{ matrix.mc }}
           -Pminecraft_dep='${{ matrix.dep }}'
           -Pfabric_api_version=${{ matrix.fapi }}
-      - uses: actions/upload-artifact@v4
+      -       - uses: actions/upload-artifact@v4
         with:
           name: cezshelper-mc${{ matrix.mc }}
-          path: CezsHelper/mod/build/libs/cezshelper-*+mc${{ matrix.mc }}.jar
+          path: |
+            CezsHelper/mod/build/libs/*.jar
+            !CezsHelper/mod/build/libs/*-sources.jar
+          if-no-files-found: error
 
   web:
     name: Mobile app (GitHub Pages)
