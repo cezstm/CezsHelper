@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CezsHelper</title>
+<meta name="theme-color" content="#14161f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14161f;--panel:#1d2030;--panel2:#262a3d;--line:#33384f;--ink:#eef0f7;--mute:#9aa1bd;--gold:#ffb627;--green:#5fe37a;--red:#ff6b6b;--blue:#6cb8ff;--purple:#c58cff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#1b1e2c,#14161fee);backdrop-filter:blur(8px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.logo{width:34px;height:34px;flex:none}
+header h1{font-size:24px;flex:1}
+header h1 span{color:var(--gold)}
+.coins{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--mute)}
+.coins b{font:700 18px "Pixelify Sans",Inter;color:var(--gold)}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.status{max-width:760px;margin:6px auto 0;font-size:13px;color:var(--mute);min-height:18px}
+.bar{height:6px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+</style>
+<header>
+  <div class="hrow">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="6" fill="#ffb627"/><circle cx="16" cy="16" r="8" fill="#14161f"/><path d="M16 10v12M12.5 13.5h5a2.5 2.5 0 0 1 0 5h-4" stroke="#ffb627" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    <h1>Cezs<span>Helper</span></h1>
+    <div class="coins"><b id="hdrCoins">—</b><span id="hdrSub">purse + bank</span></div>
+    <button class="icon-btn" id="refreshBtn" aria-label="Refresh data"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+  </div>
+  <div class="status" id="status">Add your username and API key in Settings to start.</div>
+  <div class="bar" id="progBar" hidden style="max-width:760px;margin:6px auto 0"><i id="progFill"></i></div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+section.view{display:none}
+section.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{font-size:22px;margin-bottom:8px}
+.card h3{font-size:18px}
+.muted{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--panel2);color:var(--mute)}
+.pill.g{background:#173a24;color:var(--green)}.pill.y{background:#3d2f10;color:var(--gold)}.pill.b{background:#162b42;color:var(--blue)}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--gold);color:#1a1300;font-weight:700}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.seg{display:flex;background:var(--panel2);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font-weight:700;color:var(--mute)}
+.seg button.on{background:var(--gold);color:#1a1300}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.chips button.on{background:var(--gold);color:#1a1300;border-color:var(--gold)}
+label.f{display:block;margin-bottom:12px;font-size:14px;color:var(--mute)}
+label.f input,label.f select{display:block;width:100%;margin-top:4px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:var(--ink)}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.toggle input{width:22px;height:22px;accent-color:var(--gold)}
+.empty{text-align:center;color:var(--mute);padding:28px 8px}
+</style>
+<main>
+
+<style>
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sk{background:var(--panel2);border-radius:12px;padding:12px}
+.sk .lv{font:700 28px "Pixelify Sans",Inter;color:var(--gold)}
+.sk .nm{font-size:13px;color:var(--mute)}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.money div{background:var(--panel2);border-radius:12px;padding:10px 12px}
+.money b{display:block;font:700 20px "Pixelify Sans",Inter;color:var(--gold)}
+.hero-rec{border-left:4px solid var(--gold)}
+</style>
+<section class="view on" id="v-home">
+  <div class="card">
+    <div class="row"><h2 class="grow" id="profName">Your profile</h2><span class="pill" id="profMode">—</span></div>
+    <div class="skills" id="skillGrid"></div>
+    <div class="money">
+      <div><span class="muted">Purse</span><b id="mPurse">—</b></div>
+      <div><span class="muted">Bank</span><b id="mBank">—</b></div>
+    </div>
+    <p class="muted" id="apiWarn" hidden></p>
+  </div>
+  <div class="card hero-rec" id="topRec"><h3>Next step</h3><p class="muted">Load your profile to get a recommendation.</p></div>
+  <div class="card">
+    <h3>Quick start</h3>
+    <ol class="muted" style="padding-left:20px;margin:8px 0 0">
+      <li>Get an API key at developer.hypixel.net (sign in, create a key).</li>
+      <li>Open Settings and enter your Minecraft name and the key.</li>
+      <li>Tap refresh. Bazaar flips load instantly; the AH scan takes 20–60 seconds.</li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.flip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.flip .t{font-weight:700}
+.flip .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;font-size:13px;color:var(--mute)}
+.flip .nums b{display:block;color:var(--ink);font-size:15px}
+.flip .profit b{color:var(--green)}
+.copy{margin-top:8px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:13px;font-weight:600}
+.budget{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}
+.budget label{flex:1;margin:0}
+</style>
+<section class="view" id="v-flips">
+  <div class="seg" role="tablist"><button class="on" data-fm="bz">Bazaar flips</button><button data-fm="ah">AH flips</button></div>
+  <div class="card">
+    <div class="budget">
+      <label class="f">Budget (coins)<input id="budget" inputmode="decimal" placeholder="e.g. 25m"></label>
+      <button class="btn ghost" id="useBal">Use balance</button>
+    </div>
+    <p class="muted" id="flipNote">Flips are filtered to what you can afford.</p>
+  </div>
+  <div id="bzList"></div>
+  <div id="ahPane" hidden>
+    <div class="card"><div class="row"><div class="grow"><h3>Auction House scan</h3><p class="muted" id="ahInfo">Scans every active BIN auction and compares the cheapest listing with the next ones.</p></div><button class="btn" id="ahScan">Scan AH</button></div></div>
+    <div id="ahList"></div>
+  </div>
+</section>
+
+<style>
+.lvlhead{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.lvlhead b{font:700 40px "Pixelify Sans",Inter;color:var(--gold)}
+.tier{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.tier.current{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.tier.done{opacity:.6}
+.tier .th{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tier .th h3{flex:1}
+.items{margin:8px 0 0;padding:0;list-style:none}
+.items li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}
+.items li>span:last-child{font-weight:700;color:var(--gold);white-space:nowrap}
+.tip{font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+<section class="view" id="v-guide">
+  <div class="chips" id="skillChips"></div>
+  <div id="guideBody"><div class="empty">Load your profile to see your progression guide.</div></div>
+</section>
+
+<style>
+.rec{display:flex;gap:12px;align-items:flex-start}
+.rec .n{flex:none;width:32px;height:32px;border-radius:10px;background:var(--gold);color:#1a1300;display:grid;place-items:center;font:700 16px "Pixelify Sans",Inter}
+</style>
+<section class="view" id="v-next">
+  <div id="recList"><div class="empty">Load your profile to get recommendations.</div></div>
+</section>
+
+<section class="view" id="v-settings">
+  <div class="card">
+    <h2>Account</h2>
+    <label class="f">Minecraft username or UUID<input id="sUser" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="f">Hypixel API key<input id="sKey" type="password" autocomplete="off" spellcheck="false" placeholder="from developer.hypixel.net"></label>
+    <label class="f">SkyBlock profile<select id="sProfile"><option value="">Active profile</option></select></label>
+    <button class="btn" id="saveBtn" style="width:100%">Save and load</button>
+    <p class="muted">Your key is stored only on this device. Development keys expire after a few days; make a new one if loading fails with "Invalid API key".</p>
+  </div>
+  <div class="card">
+    <h2>Flipping</h2>
+    <label class="toggle"><input type="checkbox" id="sBank" checked> Count bank balance in my budget</label>
+    <label class="f">Bazaar tax<select id="sTax"><option value="0.0125">1.25% (default)</option><option value="0.01125">1.125% (Bazaar Flipper I)</option><option value="0.01">1% (Bazaar Flipper II)</option></select></label>
+    <label class="f">Minimum AH profit<select id="sMinProfit"><option value="50000">50k</option><option value="100000" selected>100k</option><option value="500000">500k</option><option value="1000000">1M</option></select></label>
+    <label class="toggle"><input type="checkbox" id="sQuick"> Quick AH scan (first 20 pages, less accurate, less data)</label>
+  </div>
+  <div class="card">
+    <h2>Data</h2>
+    <button class="btn ghost" id="clearBtn">Forget my key and settings</button>
+  </div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#181b27f2;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav div{display:flex;max-width:760px;margin:0 auto}
+nav button{flex:1;min-height:60px;border:0;background:none;color:var(--mute);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button.on{color:var(--gold)}
+nav svg{width:22px;height:22px}
+</style>
+<nav><div id="tabs">
+  <button class="on" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="flips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>Flips</button>
+  <button data-v="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7M8 11h7"/></svg>Guide</button>
+  <button data-v="next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Next</button>
+  <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</div></nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<script>// CezsHelper core logic (no DOM). Shared by the web app; mirrored in the Fabric mod (Java).
+const CH = (() => {
+  // Per-level XP; overwritten by /v2/resources/skyblock/skills when available.
+  const SKILL_XP = [50,125,200,300,500,750,1000,1500,2000,3500,5000,7500,10000,15000,20000,30000,50000,75000,100000,200000,300000,400000,500000,600000,700000,800000,900000,1000000,1100000,1200000,1300000,1400000,1500000,1600000,1700000,1800000,1900000,2000000,2100000,2200000,2300000,2400000,2500000,2600000,2750000,2900000,3100000,3400000,3700000,4000000,4300000,4600000,4900000,5200000,5500000,5800000,6100000,6400000,6700000,7000000];
+  const CATA_XP = [50,75,110,160,230,330,470,670,950,1340,1890,2665,3760,5260,7380,10300,14400,20000,27600,38000,52500,71500,97000,132000,180000,243000,328000,445000,600000,800000,1065000,1410000,1900000,2500000,3300000,4300000,5600000,7200000,9200000,12000000,15000000,19000000,24000000,30000000,38000000,48000000,60000000,75000000,93000000,116250000];
+  const DEFAULT_CAPS = { COMBAT: 60, FISHING: 50, MINING: 60, FORAGING: 54, DUNGEONS: 50 };
+
+  // perLevel[i] = XP to go from level i to i+1
+  function cumulative(perLevel, lvl) { let s = 0; for (let i = 0; i < lvl && i < perLevel.length; i++) s += perLevel[i]; return s; }
+  function levelInfo(xp, perLevel, cap) {
+    cap = Math.min(cap || perLevel.length, perLevel.length);
+    let lvl = 0, rest = xp || 0;
+    while (lvl < cap && rest >= perLevel[lvl]) { rest -= perLevel[lvl]; lvl++; }
+    const need = lvl < cap ? perLevel[lvl] : 0;
+    return { level: lvl, cap, xp: xp || 0, into: rest, need, progress: need ? rest / need : 1 };
+  }
+  function xpToReach(xp, perLevel, target) { return Math.max(0, cumulative(perLevel, target) - (xp || 0)); }
+
+  // Convert /v2/resources/skyblock/skills into per-level arrays
+  function skillTablesFromResource(res) {
+    const out = {};
+    const skills = res && res.skills;
+    if (!skills) return out;
+    for (const [k, v] of Object.entries(skills)) {
+      const lv = (v.levels || []).slice().sort((a, b) => a.level - b.level);
+      const per = []; let prev = 0;
+      for (const l of lv) { per.push(l.totalExpRequired - prev); prev = l.totalExpRequired; }
+      out[k] = { perLevel: per, cap: v.maxLevel || per.length };
+    }
+    return out;
+  }
+
+  // ---- Profiles ----
+  function parseProfiles(json, uuid, wanted) {
+    const list = (json && json.profiles) || [];
+    if (!list.length) throw new Error("No SkyBlock profiles found for this player.");
+    const names = list.map(p => p.cute_name);
+    let p = wanted && list.find(x => x.cute_name.toLowerCase() === wanted.toLowerCase());
+    if (!p) p = list.find(x => x.selected) || list[0];
+    const id = uuid.replace(/-/g, "");
+    const m = p.members[id] || p.members[Object.keys(p.members)[0]];
+    const exp = (m.player_data && m.player_data.experience) || {};
+    const cata = m.dungeons && m.dungeons.dungeon_types && m.dungeons.dungeon_types.catacombs;
+    const purse = (m.currencies && m.currencies.coin_purse) || m.coin_purse || 0;
+    const bankOn = !!(p.banking && typeof p.banking.balance === "number");
+    return {
+      names, name: p.cute_name, gameMode: p.game_mode || "normal",
+      purse, bank: bankOn ? p.banking.balance : 0, bankApiOn: bankOn,
+      skillsApiOn: Object.keys(exp).length > 0,
+      xp: {
+        COMBAT: exp.SKILL_COMBAT || 0, FISHING: exp.SKILL_FISHING || 0, MINING: exp.SKILL_MINING || 0,
+        FORAGING: exp.SKILL_FORAGING || 0, DUNGEONS: (cata && cata.experience) || 0
+      }
+    };
+  }
+
+  // ---- NBT (item_bytes) ----
+  function parseNbt(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); let o = 0;
+    const td = new TextDecoder();
+    const str = () => { const n = dv.getUint16(o); o += 2; const s = td.decode(u8.subarray(o, o + n)); o += n; return s; };
+    function payload(t) {
+      switch (t) {
+        case 1: return dv.getInt8(o++);
+        case 2: { const v = dv.getInt16(o); o += 2; return v; }
+        case 3: { const v = dv.getInt32(o); o += 4; return v; }
+        case 4: { const v = Number(dv.getBigInt64(o)); o += 8; return v; }
+        case 5: { const v = dv.getFloat32(o); o += 4; return v; }
+        case 6: { const v = dv.getFloat64(o); o += 8; return v; }
+        case 7: { const n = dv.getInt32(o); o += 4; o += n; return null; }
+        case 8: return str();
+        case 9: { const et = dv.getInt8(o++); const n = dv.getInt32(o); o += 4; const a = []; for (let i = 0; i < n; i++) a.push(payload(et)); return a; }
+        case 10: { const c = {}; for (;;) { const tt = dv.getInt8(o++); if (tt === 0) break; const k = str(); c[k] = payload(tt); } return c; }
+        case 11: { const n = dv.getInt32(o); o += 4 + 4 * n; return null; }
+        case 12: { const n = dv.getInt32(o); o += 4 + 8 * n; return null; }
+        default: throw new Error("bad nbt tag " + t);
+      }
+    }
+    const t = dv.getInt8(o++); str(); return payload(t);
+  }
+  function b64ToU8(b64) { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+
+  const strip = s => (s || "").replace(/§./g, "");
+  // Returns { key, baseId, label } used to group comparable BIN listings
+  function itemKey(nbt, auction) {
+    const it = nbt && nbt.i && nbt.i[0];
+    const ea = (it && it.tag && it.tag.ExtraAttributes) || {};
+    let id = ea.id || "UNKNOWN";
+    let base = id, label = strip(auction.item_name), key = id;
+    if (id === "PET" && ea.petInfo) {
+      try {
+        const pi = JSON.parse(ea.petInfo);
+        base = "PET:" + pi.type;
+        const lvl = (/\[Lvl (\d+)\]/.exec(label) || [])[1] | 0;
+        const band = lvl >= 200 ? "200" : lvl >= 100 ? "100" : lvl <= 1 ? "1" : "mid";
+        key = base + ":" + pi.tier + ":" + band + (pi.heldItem ? ":" + pi.heldItem : "") + (pi.skin ? ":" + pi.skin : "");
+        if (band === "mid") key = null; // mid-level pets vary too much to flip safely
+      } catch (e) { key = null; }
+    } else if (id === "ENCHANTED_BOOK") {
+      const en = ea.enchantments ? Object.entries(ea.enchantments) : [];
+      if (en.length !== 1) key = null; else { key = base = "BOOK:" + en[0][0].toUpperCase() + "_" + en[0][1]; label = "Book: " + en[0][0].replace(/_/g, " ") + " " + en[0][1]; }
+    } else {
+      // keep modified items apart from clean ones
+      const stars = ea.upgrade_level || ea.dungeon_item_level || 0;
+      if (stars) key += ":★" + stars;
+      if (ea.rarity_upgrades) key += ":R";
+      if (ea.gems || ea.hot_potato_count || ea.ability_scroll) key = null; // upgraded: price varies
+      label = label.replace(/[✪➊➋➌➍➎]/g, "").trim();
+    }
+    return { key, baseId: base, label };
+  }
+
+  // ---- AH ----
+  function ahFee(price) {
+    const pct = price >= 100e6 ? 0.025 : price >= 10e6 ? 0.02 : 0.01;
+    const claim = price > 1e6 ? 0.01 * price : 0; // collection tax over 1M
+    return pct * price + claim + 100; // + small duration fee
+  }
+  // listings: [{key, baseId, label, price, uuid, tier}]
+  function indexListings(listings) {
+    const byKey = new Map(), lowestById = {};
+    for (const l of listings) {
+      if (!lowestById[l.baseId] || l.price < lowestById[l.baseId].price) lowestById[l.baseId] = { price: l.price, label: l.label };
+      if (!l.key) continue;
+      let g = byKey.get(l.key); if (!g) byKey.set(l.key, g = []); g.push(l);
+    }
+    return { byKey, lowestById };
+  }
+  function computeAhFlips(index, budget, opt = {}) {
+    const minProfit = opt.minProfit ?? 100000, minListings = opt.minListings ?? 4, maxRoi = opt.maxRoi ?? 3;
+    const out = [];
+    for (const [key, g] of index.byKey) {
+      if (g.length < minListings) continue;
+      g.sort((a, b) => a.price - b.price);
+      const buy = g[0].price; if (buy > budget) continue;
+      const next = g[1].price, third = g[2].price;
+      // sell 1 coin under the current 2nd-cheapest, but never above 115% of the 3rd (anti-manipulation)
+      const sell = Math.min(next - 1, third * 1.15);
+      const profit = sell - ahFee(sell) - buy;
+      const roi = profit / buy;
+      if (profit < minProfit || roi > maxRoi) continue;
+      out.push({ key, label: g[0].label, tier: g[0].tier, uuid: g[0].uuid, buy, sell: Math.floor(sell), profit: Math.floor(profit), roi, listings: g.length });
+    }
+    out.sort((a, b) => b.profit - a.profit);
+    return out;
+  }
+
+  // ---- Bazaar ----
+  function computeBzFlips(products, budget, opt = {}) {
+    const tax = opt.tax ?? 0.0125, share = opt.share ?? 0.05, minWeekly = opt.minWeekly ?? 50000, maxOrder = 71680;
+    const out = [];
+    for (const [id, p] of Object.entries(products || {})) {
+      const q = p.quick_status; if (!q) continue;
+      const buyOrder = q.sellPrice, sellOffer = q.buyPrice; // place buy order at top bid, sell offer at lowest ask
+      if (!(buyOrder > 0 && sellOffer > 0)) continue;
+      const weekly = Math.min(q.buyMovingWeek, q.sellMovingWeek);
+      if (weekly < minWeekly) continue;
+      const bo = buyOrder + 0.1, so = sellOffer - 0.1;
+      const margin = so * (1 - tax) - bo;
+      if (margin <= 0) continue;
+      const pct = margin / bo;
+      if (pct < (opt.minPct ?? 0.02) || pct > 2) continue;
+      const hourly = weekly / 168;
+      const units = Math.max(0, Math.min(Math.floor(budget / bo), Math.floor(hourly * share * 4), maxOrder));
+      if (!units) continue;
+      out.push({ id, name: niceId(id), buyOrder: bo, sellOffer: so, margin, pct, weekly, units, cost: units * bo, profit: units * margin });
+    }
+    out.sort((a, b) => b.profit - a.profit);
+    return out;
+  }
+  function niceId(id) { return id.replace(/^ENCHANTMENT_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); }
+
+  // ---- Prices for guide ----
+  function priceOf(id, bazaar, lowestById) {
+    const bz = bazaar && bazaar[id];
+    if (bz && bz.quick_status && bz.quick_status.buyPrice > 0) return { price: bz.quick_status.buyPrice, src: "BZ" };
+    const ah = lowestById && lowestById[id];
+    if (ah) return { price: ah.price, src: "AH" };
+    return { price: null, src: "—" };
+  }
+
+  function buildGuide(prog, xp, tables, bazaar, lowestById) {
+    const res = [];
+    for (const [key, sk] of Object.entries(prog.skills)) {
+      const t = key === "DUNGEONS" ? { perLevel: CATA_XP, cap: 50 } : (tables[key] || { perLevel: SKILL_XP, cap: DEFAULT_CAPS[key] });
+      const info = levelInfo(xp[key] || 0, t.perLevel, t.cap);
+      let cur = -1; sk.tiers.forEach((tr, i) => { if (info.level >= tr.level) cur = i; });
+      const tiers = sk.tiers.map((tr, i) => {
+        const items = tr.items.map(it => {
+          const parts = it.ids.map(id => ({ id, ...priceOf(id, bazaar, lowestById) }));
+          const known = parts.filter(p => p.price != null);
+          return { name: it.name, parts, price: known.length ? known.reduce((s, p) => s + p.price, 0) : null, complete: known.length === parts.length };
+        });
+        const total = items.reduce((s, it) => s + (it.price || 0), 0);
+        return { ...tr, items, total, state: i < cur ? "done" : i === cur ? "current" : "locked",
+          xpNeeded: info.level >= tr.level ? 0 : xpToReach(xp[key] || 0, t.perLevel, tr.level) };
+      });
+      const next = tiers.find(tr => tr.state === "locked") || null;
+      res.push({ key, name: sk.name, info, tiers, current: tiers[cur] || null, next });
+    }
+    return res;
+  }
+
+  // ---- Recommendations ----
+  function recommend(guide, budget, bz, ah) {
+    const recs = [];
+    for (const g of guide) {
+      const cur = g.current, nx = g.next;
+      if (cur && cur.total && cur.total <= budget && cur.items.some(i => i.price)) {
+        recs.push({ score: 70 + Math.min(20, (budget - cur.total) / Math.max(budget, 1) * 20), skill: g.name,
+          text: `Buy your ${g.name} "${cur.title}" gear (${cur.items.map(i => i.name).join(", ")}) for about ${fmt(cur.total)}. You already meet the level.` });
+      }
+      if (nx) {
+        const lv = nx.level - g.info.level;
+        recs.push({ score: Math.max(5, 60 - lv * 6), skill: g.name,
+          text: `Level ${g.name} from ${g.info.level} to ${nx.level} (${fmt(nx.xpNeeded)} XP, ${lv} level${lv === 1 ? "" : "s"}) to unlock the "${nx.title}" tier. ${nx.tip || ""}` });
+      } else {
+        recs.push({ score: 10, skill: g.name, text: `${g.name} is at the top tier in this guide. Keep pushing toward level ${g.info.cap}.` });
+      }
+    }
+    const nextCosts = guide.filter(g => g.next).map(g => g.next.total).filter(Boolean);
+    const cheapestGoal = nextCosts.length ? Math.min(...nextCosts) : 0;
+    if (cheapestGoal > budget) {
+      const gap = cheapestGoal - budget;
+      if (bz && bz[0]) recs.push({ score: 65, skill: "Money", text: `You're ${fmt(gap)} short of your next gear tier. Best Bazaar flip right now: ${bz[0].name} (~${fmt(bz[0].profit)} per cycle).` });
+      if (ah && ah[0]) recs.push({ score: 64, skill: "Money", text: `Best AH flip in budget: ${ah[0].label} — buy ${fmt(ah[0].buy)}, relist ${fmt(ah[0].sell)} (+${fmt(ah[0].profit)}).` });
+    }
+    recs.sort((a, b) => b.score - a.score);
+    return recs.slice(0, 7);
+  }
+
+  function fmt(n) {
+    if (n == null || isNaN(n)) return "—";
+    const a = Math.abs(n);
+    if (a >= 1e9) return (n / 1e9).toFixed(2) + "B";
+    if (a >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    if (a >= 1e3) return (n / 1e3).toFixed(1) + "k";
+    return a < 10 ? n.toFixed(1) : Math.round(n).toString();
+  }
+
+  return { SKILL_XP, CATA_XP, DEFAULT_CAPS, levelInfo, xpToReach, cumulative, skillTablesFromResource, parseProfiles, parseNbt, b64ToU8, itemKey, ahFee, indexListings, computeAhFlips, computeBzFlips, priceOf, buildGuide, recommend, fmt, niceId };
+})();
+if (typeof module !== "undefined") module.exports = CH;
+</script>
+<script>const PROGRESSION = {"_comment":"CezsHelper progression guide. 'level' = the skill/Catacombs level where this tier is recommended. Item 'ids' are Hypixel SkyBlock item IDs, priced live from the Bazaar or lowest AH BIN (sets are summed). Edit freely - both the app and the mod read this file.","skills":{"COMBAT":{"name":"Combat","source":"SKILL_COMBAT","tiers":[{"level":0,"title":"Starter","items":[{"name":"Aspect of the End","ids":["ASPECT_OF_THE_END"]},{"name":"Hardened Diamond Armor","ids":["HARDENED_DIAMOND_HELMET","HARDENED_DIAMOND_CHESTPLATE","HARDENED_DIAMOND_LEGGINGS","HARDENED_DIAMOND_BOOTS"]}],"tip":"Grind Hub, Spider's Den and The End mobs. Start Revenant Horror slayer as soon as you can."},{"level":12,"title":"Early slayers","items":[{"name":"Raider Axe","ids":["RAIDER_AXE"]},{"name":"Glacite Armor","ids":["GLACITE_HELMET","GLACITE_CHESTPLATE","GLACITE_LEGGINGS","GLACITE_BOOTS"]}],"tip":"Farm Revenant and Tarantula slayers for XP and coins."},{"level":18,"title":"Dragon armor","items":[{"name":"Aspect of the Dragons","ids":["ASPECT_OF_THE_DRAGONS"]},{"name":"Strong Dragon Armor","ids":["STRONG_DRAGON_HELMET","STRONG_DRAGON_CHESTPLATE","STRONG_DRAGON_LEGGINGS","STRONG_DRAGON_BOOTS"]}],"tip":"Sven and Voidgloom slayers become your main Combat XP source."},{"level":24,"title":"Crimson Isle","items":[{"name":"Atomsplit Katana","ids":["ATOMSPLIT_KATANA"]},{"name":"Crimson Armor","ids":["CRIMSON_HELMET","CRIMSON_CHESTPLATE","CRIMSON_LEGGINGS","CRIMSON_BOOTS"]}],"tip":"Crimson Isle opens at Combat 24: do Kuudra, dailies and Blaze slayer."},{"level":30,"title":"Late game","items":[{"name":"Juju Shortbow","ids":["JUJU_SHORTBOW"]},{"name":"Final Destination Armor","ids":["FINAL_DESTINATION_HELMET","FINAL_DESTINATION_CHESTPLATE","FINAL_DESTINATION_LEGGINGS","FINAL_DESTINATION_BOOTS"]}],"tip":"Push higher-tier Kuudra and Voidgloom T4 for money."},{"level":40,"title":"Endgame","items":[{"name":"Terminator","ids":["TERMINATOR"]}],"tip":"Combat 50+ is mostly from slayers and dungeon runs."}]},"FISHING":{"name":"Fishing","source":"SKILL_FISHING","tiers":[{"level":0,"title":"Starter","items":[{"name":"Prismarine Rod","ids":["PRISMARINE_ROD"]},{"name":"Angler Armor","ids":["ANGLER_HELMET","ANGLER_CHESTPLATE","ANGLER_LEGGINGS","ANGLER_BOOTS"]}],"tip":"Fish in the Hub or Spider's Den; Squid and Sea Walkers give early XP."},{"level":10,"title":"Challenging Rod","items":[{"name":"Challenging Rod","ids":["CHALLENGING_ROD"]}],"tip":"Fish in Water at the Park or Backwater Bayou."},{"level":15,"title":"Rod of Champions","items":[{"name":"Rod of Champions","ids":["ROD_OF_CHAMPIONS"]}],"tip":"Do Fishing Festivals during Marina for Shark fins."},{"level":20,"title":"Rod of Legends","items":[{"name":"Rod of Legends","ids":["ROD_OF_LEGENDS"]}],"tip":"Start Spooky and Winter fishing events."},{"level":24,"title":"Shark tier","items":[{"name":"Rod of the Sea","ids":["ROD_OF_THE_SEA"]},{"name":"Shark Scale Armor","ids":["SHARK_SCALE_HELMET","SHARK_SCALE_CHESTPLATE","SHARK_SCALE_LEGGINGS","SHARK_SCALE_BOOTS"]}],"tip":"Water sea creatures in the Crystal Hollows or Jerry's Workshop."},{"level":27,"title":"Lava fishing","items":[{"name":"Hellfire Rod","ids":["HELLFIRE_ROD"]},{"name":"Thunder Armor","ids":["THUNDER_HELMET","THUNDER_CHESTPLATE","THUNDER_LEGGINGS","THUNDER_BOOTS"]}],"tip":"Lava fish on the Crimson Isle for Thunder and Lord Jawbus."},{"level":35,"title":"Magma Lord","items":[{"name":"Magma Lord Armor","ids":["MAGMA_LORD_HELMET","MAGMA_LORD_CHESTPLATE","MAGMA_LORD_LEGGINGS","MAGMA_LORD_BOOTS"]}],"tip":"Hunt Lord Jawbus and Thunder in the Crimson Isle lava pools."}]},"MINING":{"name":"Mining","source":"SKILL_MINING","tiers":[{"level":0,"title":"Starter","items":[{"name":"Stonk","ids":["STONK_PICKAXE"]},{"name":"Lapis Armor","ids":["LAPIS_ARMOR_HELMET","LAPIS_ARMOR_CHESTPLATE","LAPIS_ARMOR_LEGGINGS","LAPIS_ARMOR_BOOTS"]}],"tip":"Mine in the Deep Caverns; Lapis armor gives bonus XP."},{"level":12,"title":"Dwarven Mines","items":[{"name":"Mithril Drill SX-R226","ids":["MITHRIL_DRILL_1"]},{"name":"Mineral Armor","ids":["MINERAL_HELMET","MINERAL_CHESTPLATE","MINERAL_LEGGINGS","MINERAL_BOOTS"]}],"tip":"Mine Mithril and do commissions to level Heart of the Mountain."},{"level":20,"title":"Titanium","items":[{"name":"Titanium Drill DR-X355","ids":["TITANIUM_DRILL_1"]}],"tip":"Get HOTM 3+ and enter the Crystal Hollows."},{"level":28,"title":"Gemstones","items":[{"name":"Gemstone Drill LT-522","ids":["GEMSTONE_DRILL_1"]},{"name":"Sorrow Armor","ids":["SORROW_HELMET","SORROW_CHESTPLATE","SORROW_LEGGINGS","SORROW_BOOTS"]}],"tip":"Gemstone mining and Glacite Mineshafts are strong money makers."},{"level":36,"title":"Divan's","items":[{"name":"Divan's Drill","ids":["DIVAN_DRILL"]},{"name":"Divan's Armor","ids":["DIVAN_HELMET","DIVAN_CHESTPLATE","DIVAN_LEGGINGS","DIVAN_BOOTS"]}],"tip":"Push HOTM 10 and Glacite Mineshafts."}]},"DUNGEONS":{"name":"Dungeons","source":"CATACOMBS","tiers":[{"level":0,"title":"Floors 1-3","items":[{"name":"Bonzo's Staff","ids":["BONZO_STAFF"]},{"name":"Bonzo's Mask","ids":["BONZO_MASK"]}],"tip":"Run F1-F3 to level Catacombs and your class."},{"level":12,"title":"Floors 4-5","items":[{"name":"Livid Dagger","ids":["LIVID_DAGGER"]},{"name":"Spirit Sceptre","ids":["BAT_WAND"]},{"name":"Shadow Assassin Armor","ids":["SHADOW_ASSASSIN_HELMET","SHADOW_ASSASSIN_CHESTPLATE","SHADOW_ASSASSIN_LEGGINGS","SHADOW_ASSASSIN_BOOTS"]}],"tip":"F5 is great Catacombs XP; Spirit Mask is a strong drop."},{"level":20,"title":"Floor 6","items":[{"name":"Giant's Sword","ids":["GIANTS_SWORD"]},{"name":"Precursor Eye","ids":["PRECURSOR_EYE"]}],"tip":"Run F6 for Giant's Sword and Necromancer drops."},{"level":24,"title":"Floor 7","items":[{"name":"Hyperion","ids":["HYPERION"]},{"name":"Necron's Armor","ids":["POWER_WITHER_HELMET","POWER_WITHER_CHESTPLATE","POWER_WITHER_LEGGINGS","POWER_WITHER_BOOTS"]},{"name":"Storm's Armor","ids":["WISE_WITHER_HELMET","WISE_WITHER_CHESTPLATE","WISE_WITHER_LEGGINGS","WISE_WITHER_BOOTS"]}],"tip":"Learn F7 terminals; Wither armor matches your class."},{"level":30,"title":"Master Mode","items":[{"name":"Terminator","ids":["TERMINATOR"]}],"tip":"Master Mode floors give the best Catacombs XP and loot."}]},"FORAGING":{"name":"Foraging","source":"SKILL_FORAGING","tiers":[{"level":0,"title":"Starter","items":[{"name":"Jungle Axe","ids":["JUNGLE_AXE"]},{"name":"Efficient Axe","ids":["EFFICIENT_AXE"]}],"tip":"Chop at The Park; buy a Jungle Axe early."},{"level":10,"title":"Treecapitator","items":[{"name":"Treecapitator","ids":["TREECAPITATOR_AXE"]}],"tip":"Treecapitator is the big early speed jump."},{"level":20,"title":"Galatea","items":[{"name":"Treecapitator","ids":["TREECAPITATOR_AXE"]}],"tip":"Forage on Galatea and rush Heart of the Forest to at least Tier III."},{"level":30,"title":"Helix","items":[{"name":"Helix Armor","ids":["HELIX_HELMET","HELIX_CHESTPLATE","HELIX_LEGGINGS","HELIX_BOOTS"]}],"tip":"Helix Log collection unlocks Helix armor and the Lumberjack Artifact."}]}}};</script>
+<script>
+{
+const API = "https://api.hypixel.net/v2";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = CH.fmt;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("cezs." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("cezs." + k, JSON.stringify(v)); } catch (e) {} },
+  clear() { try { Object.keys(localStorage).filter(k => k.startsWith("cezs.")).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+};
+const S = { settings: store.get("settings", { user: "", key: "", profile: "", bank: true, tax: 0.0125, minProfit: 100000, quick: false }),
+  profile: null, bazaar: null, tables: {}, lowest: store.get("lowest", null), ahFlips: null, bzFlips: null, guide: null, skill: "COMBAT", fm: "bz", names: {} };
+
+function status(t, isErr) { $("status").textContent = t; $("status").style.color = isErr ? "var(--red)" : ""; }
+function progress(p) { $("progBar").hidden = p == null; if (p != null) $("progFill").style.width = Math.round(p * 100) + "%"; }
+
+// ---------- tabs ----------
+function show(v) {
+  document.querySelectorAll("section.view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
+  window.scrollTo(0, 0);
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.v); });
+addEventListener("hashchange", () => { const v = location.hash.slice(1); if ($("v-" + v)) show(v); });
+
+// ---------- settings ----------
+function loadSettingsUI() {
+  const s = S.settings;
+  $("sUser").value = s.user; $("sKey").value = s.key; $("sBank").checked = s.bank;
+  $("sTax").value = String(s.tax); $("sMinProfit").value = String(s.minProfit); $("sQuick").checked = s.quick;
+}
+function readSettingsUI() {
+  Object.assign(S.settings, { user: $("sUser").value.trim(), key: $("sKey").value.trim(), profile: $("sProfile").value,
+    bank: $("sBank").checked, tax: +$("sTax").value, minProfit: +$("sMinProfit").value, quick: $("sQuick").checked });
+  store.set("settings", S.settings);
+}
+$("saveBtn").onclick = () => { readSettingsUI(); refreshAll(); show("home"); };
+["sBank","sTax","sMinProfit","sQuick","sProfile"].forEach(id => $(id).addEventListener("change", () => { readSettingsUI(); recompute(); }));
+$("clearBtn").onclick = () => { store.clear(); S.settings = { user: "", key: "", profile: "", bank: true, tax: 0.0125, minProfit: 100000, quick: false }; loadSettingsUI(); status("Settings cleared."); };
+
+// ---------- fetching ----------
+async function getJSON(url, headers) {
+  let r;
+  try { r = await fetch(url, { headers }); } catch (e) { throw new Error("Network error reaching " + new URL(url).host + ". Check your connection."); }
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || (j && j.success === false)) {
+    const c = j && j.cause ? j.cause : "HTTP " + r.status;
+    if (r.status === 403) throw new Error("Invalid API key — make a new one at developer.hypixel.net.");
+    if (r.status === 429) throw new Error("Hypixel rate limit hit. Wait a minute and try again.");
+    throw new Error(c);
+  }
+  return j;
+}
+async function resolveUuid(user) {
+  const clean = user.replace(/-/g, "");
+  if (/^[0-9a-f]{32}$/i.test(clean)) return clean;
+  const cache = store.get("uuid", {}); if (cache[user.toLowerCase()]) return cache[user.toLowerCase()];
+  const j = await getJSON("https://playerdb.co/api/player/minecraft/" + encodeURIComponent(user));
+  const id = j && j.data && j.data.player && j.data.player.raw_id;
+  if (!id) throw new Error("Couldn't find Minecraft player " + user + ".");
+  cache[user.toLowerCase()] = id; store.set("uuid", cache); return id;
+}
+async function loadProfile() {
+  const s = S.settings;
+  if (!s.user || !s.key) { status("Add your username and API key in Settings.", true); return; }
+  status("Loading your SkyBlock profile…");
+  const uuid = await resolveUuid(s.user);
+  const j = await getJSON(API + "/skyblock/profiles?uuid=" + uuid, { "API-Key": s.key });
+  S.profile = CH.parseProfiles(j, uuid, s.profile);
+  const sel = $("sProfile"), cur = s.profile;
+  sel.innerHTML = '<option value="">Active profile</option>' + S.profile.names.map(n => `<option${n === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
+}
+async function loadMarket() {
+  status("Loading Bazaar…");
+  const [bz, sk, items] = await Promise.all([
+    getJSON(API + "/skyblock/bazaar"),
+    getJSON(API + "/resources/skyblock/skills").catch(() => null),
+    S.names.__loaded ? null : getJSON(API + "/resources/skyblock/items").catch(() => null)
+  ]);
+  S.bazaar = bz.products;
+  if (sk) S.tables = CH.skillTablesFromResource(sk);
+  if (items && items.items) { for (const it of items.items) S.names[it.id] = it.name; S.names.__loaded = true; }
+}
+async function scanAH() {
+  const btn = $("ahScan"); btn.disabled = true;
+  try {
+    status("Scanning Auction House…"); progress(0);
+    const first = await getJSON(API + "/skyblock/auctions?page=0");
+    const total = S.settings.quick ? Math.min(20, first.totalPages) : first.totalPages;
+    const listings = []; let done = 0;
+    const ingest = page => {
+      for (const a of page.auctions) {
+        if (!a.bin || a.claimed) continue;
+        let k;
+        try {
+          const raw = CH.b64ToU8(a.item_bytes);
+          k = CH.itemKey(CH.parseNbt(window.pako ? pako.ungzip(raw) : raw), a);
+        } catch (e) { continue; }
+        listings.push({ ...k, price: a.starting_bid, uuid: a.uuid, tier: a.tier });
+      }
+    };
+    ingest(first); done++; progress(done / total);
+    const pages = []; for (let i = 1; i < total; i++) pages.push(i);
+    const worker = async () => {
+      while (pages.length) {
+        const p = pages.shift();
+        try { ingest(await getJSON(API + "/skyblock/auctions?page=" + p)); } catch (e) {}
+        done++; progress(done / total); status(`Scanning Auction House… page ${done}/${total}`);
+        await new Promise(r => setTimeout(r, 0));
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    S.ahIndex = CH.indexListings(listings);
+    const lowest = {}; for (const [k, v] of Object.entries(S.ahIndex.lowestById)) lowest[k] = v;
+    S.lowest = { at: Date.now(), map: lowest }; store.set("lowest", S.lowest);
+    status(`AH scanned: ${listings.length.toLocaleString()} BIN auctions.`);
+  } catch (e) { status(e.message, true); }
+  finally { progress(null); btn.disabled = false; recompute(); }
+}
+$("ahScan").onclick = scanAH;
+
+async function refreshAll() {
+  const b = $("refreshBtn"); b.disabled = true;
+  try {
+    await loadMarket();
+    try { await loadProfile(); } catch (e) { status(e.message, true); }
+    recompute();
+    if (S.profile) status(`Loaded ${S.profile.name} · prices updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` + (S.lowest ? "" : " · run an AH scan for AH prices"));
+  } catch (e) { status(e.message, true); }
+  finally { b.disabled = false; }
+}
+$("refreshBtn").onclick = refreshAll;
+
+// ---------- compute + render ----------
+function balance() { const p = S.profile; return p ? p.purse + (S.settings.bank ? p.bank : 0) : 0; }
+function parseCoins(s) {
+  const m = /^\s*([\d.,]+)\s*([kmb])?\s*$/i.exec(s || ""); if (!m) return null;
+  const n = parseFloat(m[1].replace(/,/g, "")); return n * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] || "").toLowerCase()] || 1);
+}
+function budget() { const b = parseCoins($("budget").value); return b != null ? b : balance(); }
+$("useBal").onclick = () => { $("budget").value = fmt(balance()); recompute(); };
+$("budget").addEventListener("input", () => recompute());
+
+function recompute() {
+  const B = budget();
+  if (S.bazaar) S.bzFlips = CH.computeBzFlips(S.bazaar, B, { tax: S.settings.tax });
+  if (S.ahIndex) S.ahFlips = CH.computeAhFlips(S.ahIndex, B, { minProfit: S.settings.minProfit });
+  if (S.profile) S.guide = CH.buildGuide(PROGRESSION, S.profile.xp, S.tables, S.bazaar, S.lowest && S.lowest.map);
+  renderHeader(); renderHome(); renderFlips(); renderGuide(); renderRecs();
+}
+function renderHeader() {
+  const p = S.profile;
+  $("hdrCoins").textContent = p ? fmt(balance()) : "—";
+  $("hdrSub").textContent = p ? (S.settings.bank ? "purse + bank" : "purse") : "not loaded";
+}
+function renderHome() {
+  const p = S.profile; if (!p) return;
+  $("profName").textContent = p.name;
+  $("profMode").textContent = p.gameMode === "normal" ? "Normal" : p.gameMode;
+  $("mPurse").textContent = fmt(p.purse);
+  $("mBank").textContent = p.bankApiOn ? fmt(p.bank) : "API off";
+  const w = []; if (!p.bankApiOn) w.push("Bank API is off — turn it on in SkyBlock Settings → API Settings to count your bank.");
+  if (!p.skillsApiOn) w.push("Skills API is off — turn it on in SkyBlock Settings → API Settings, then wait a few minutes.");
+  $("apiWarn").hidden = !w.length; $("apiWarn").textContent = w.join(" ");
+  if (S.guide) $("skillGrid").innerHTML = S.guide.map(g => `<div class="sk"><div class="nm">${esc(g.name)}</div><div class="lv">${g.info.level}</div><div class="bar"><i style="width:${Math.round(g.info.progress * 100)}%"></i></div><div class="nm">${g.next ? "Next tier at " + g.next.level : "Top tier"}</div></div>`).join("");
+  const r = S.recs && S.recs[0];
+  $("topRec").innerHTML = `<h3>Next step</h3><p>${r ? esc(r.text) : "No recommendation yet."}</p>`;
+}
+function flipCard(f, type) {
+  if (type === "bz") return `<div class="flip"><div class="row"><span class="t grow">${esc(f.name)}</span><span class="pill g">+${(f.pct * 100).toFixed(1)}%</span></div>
+    <div class="nums"><div>Buy order<b>${fmt(f.buyOrder)}</b></div><div>Sell offer<b>${fmt(f.sellOffer)}</b></div><div class="profit">Profit<b>+${fmt(f.profit)}</b></div>
+    <div>Amount<b>${f.units.toLocaleString()}</b></div><div>Cost<b>${fmt(f.cost)}</b></div><div>Weekly vol<b>${fmt(f.weekly)}</b></div></div></div>`;
+  const name = S.names[f.key.split(":")[0]] || f.label;
+  return `<div class="flip"><div class="row"><span class="t grow">${esc(f.label || name)}</span><span class="pill y">${esc(f.tier || "")}</span></div>
+    <div class="nums"><div>Buy BIN<b>${fmt(f.buy)}</b></div><div>Relist at<b>${fmt(f.sell)}</b></div><div class="profit">Profit<b>+${fmt(f.profit)}</b></div>
+    <div>ROI<b>${(f.roi * 100).toFixed(0)}%</b></div><div>Listings<b>${f.listings}</b></div><div>After tax<b>yes</b></div></div>
+    <button class="copy" data-copy="/viewauction ${esc(f.uuid)}">Copy /viewauction</button></div>`;
+}
+function renderFlips() {
+  const B = budget();
+  $("flipNote").textContent = `Showing flips you can afford with ${fmt(B)}. Profits are after tax.`;
+  const bz = S.bzFlips;
+  $("bzList").innerHTML = !bz ? '<div class="empty">Tap refresh to load the Bazaar.</div>' : bz.length ? bz.slice(0, 30).map(f => flipCard(f, "bz")).join("") : '<div class="empty">No Bazaar flips fit this budget right now.</div>';
+  const ah = S.ahFlips;
+  $("ahList").innerHTML = !ah ? (S.lowest ? `<div class="empty">Last scan ${Math.round((Date.now() - S.lowest.at) / 60000)} min ago — scan again for live flips.</div>` : '<div class="empty">Run a scan to find AH flips.</div>') : ah.length ? ah.slice(0, 30).map(f => flipCard(f, "ah")).join("") : '<div class="empty">No AH flips fit this budget and minimum profit.</div>';
+  $("bzList").hidden = S.fm !== "bz"; $("ahPane").hidden = S.fm !== "ah";
+}
+document.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.fm = b.dataset.fm; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); renderFlips(); });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied — paste in chat"; } catch (er) { b.textContent = b.dataset.copy; }
+});
+
+function renderGuide() {
+  const chips = Object.entries(PROGRESSION.skills).map(([k, s]) => `<button data-sk="${k}" class="${k === S.skill ? "on" : ""}">${esc(s.name)}</button>`).join("");
+  $("skillChips").innerHTML = chips;
+  if (!S.guide) return;
+  const g = S.guide.find(x => x.key === S.skill); const B = balance();
+  const priceNote = S.lowest ? `AH prices from scan ${Math.round((Date.now() - S.lowest.at) / 60000)} min ago.` : "Run an AH scan (Flips → AH) to price AH-only items.";
+  $("guideBody").innerHTML = `<div class="card"><div class="lvlhead"><b>${g.info.level}</b><span class="muted">${esc(g.name)} level · max ${g.info.cap}</span></div>
+    <div class="bar"><i style="width:${Math.round(g.info.progress * 100)}%"></i></div>
+    <p class="muted">${g.info.need ? `${fmt(g.info.into)} / ${fmt(g.info.need)} XP to level ${g.info.level + 1}` : "Maxed"}${g.next ? ` · next tier "${esc(g.next.title)}" at level ${g.next.level} (${fmt(g.next.xpNeeded)} XP to go)` : ""}</p>
+    <p class="muted">${priceNote}</p></div>` +
+    g.tiers.map(t => `<div class="tier ${t.state}"><div class="th"><h3>${esc(t.title)}</h3>
+      <span class="pill ${t.state === "current" ? "y" : t.state === "done" ? "g" : "b"}">${t.state === "locked" ? "Needs level " + t.level : t.state === "current" ? "Your tier" : "Done"}</span>
+      ${t.total ? `<span class="pill ${t.total <= B ? "g" : ""}">${fmt(t.total)}${t.total <= B ? " · affordable" : ""}</span>` : ""}</div>
+      <ul class="items">${t.items.map(i => `<li><span>${esc(i.name)}${i.parts.length > 1 ? ` <span class="muted">(${i.parts.length} pcs${i.complete ? "" : ", some unpriced"})</span>` : ""}</span><span>${i.price != null ? fmt(i.price) : "not listed"}</span></li>`).join("")}</ul>
+      ${t.tip ? `<div class="tip">${esc(t.tip)}</div>` : ""}</div>`).join("");
+}
+$("skillChips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.skill = b.dataset.sk; renderGuide(); } });
+
+function renderRecs() {
+  if (!S.guide) return;
+  S.recs = CH.recommend(S.guide, balance(), S.bzFlips, S.ahFlips);
+  $("recList").innerHTML = S.recs.map((r, i) => `<div class="card rec"><div class="n">${i + 1}</div><div><span class="pill b">${esc(r.skill)}</span><p style="margin:6px 0 0">${esc(r.text)}</p></div></div>`).join("");
+  const top = S.recs[0]; $("topRec").innerHTML = `<h3>Next step</h3><p>${top ? esc(top.text) : ""}</p>`;
+}
+
+// ---------- boot ----------
+loadSettingsUI(); renderGuide();
+{ const v = location.hash.slice(1); if ($("v-" + v)) show(v); }
+if (S.settings.user && S.settings.key) refreshAll(); else loadMarket().then(recompute).then(() => status("Bazaar loaded. Add your username and API key in Settings.")).catch(e => status(e.message, true));
+}
+</script>
+</body>
+</html>

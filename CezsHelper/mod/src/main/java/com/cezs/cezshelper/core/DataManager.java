@@ -1,0 +1,121 @@
+package com.cezs.cezshelper.core;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+
+/** Holds all fetched data and runs refreshes / AH scans on a background thread. */
+public final class DataManager {
+    public final Config config;
+    private final JsonObject progression;
+    private final Supplier<String> playerUuid;
+    private final ExecutorService exec = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r, "CezsHelper"); t.setDaemon(true); return t; });
+
+    public volatile Progression.Profile profile;
+    public volatile JsonObject bazaar;
+    public volatile Map<String, Progression.Table> tables = Map.of();
+    public volatile Market.AhIndex ah;
+    public volatile List<Market.BzFlip> bzFlips = List.of();
+    public volatile List<Market.AhFlip> ahFlips = List.of();
+    public volatile List<Progression.Skill> guide = List.of();
+    public volatile List<Progression.Rec> recs = List.of();
+    public volatile String status = "Not loaded yet. Set your API key in Settings, then Refresh.";
+    public volatile boolean busy;
+    public volatile double scanProgress = -1;
+    /** Bumped every time data changes, so the GUI knows to redraw. */
+    public final AtomicInteger version = new AtomicInteger();
+
+    public DataManager(Config config, JsonObject progression, Supplier<String> playerUuid) {
+        this.config = config; this.progression = progression; this.playerUuid = playerUuid;
+    }
+
+    public double balance() { var p = profile; return p == null ? 0 : p.purse() + (config.includeBank ? p.bank() : 0); }
+
+    private void setStatus(String s) { status = s; version.incrementAndGet(); }
+
+    public CompletableFuture<Void> refresh() {
+        if (busy) return CompletableFuture.completedFuture(null);
+        busy = true;
+        return CompletableFuture.runAsync(() -> {
+            try {
+                setStatus("Loading Bazaar...");
+                bazaar = HypixelApi.bazaar().getAsJsonObject("products");
+                try { tables = Progression.tablesFromResource(HypixelApi.skills()); } catch (Exception ignored) {}
+                if (config.apiKey == null || config.apiKey.isBlank()) {
+                    setStatus("Bazaar loaded. Add your Hypixel API key in Settings to load your profile.");
+                } else {
+                    setStatus("Loading your SkyBlock profile...");
+                    String uuid = config.uuidOverride != null && !config.uuidOverride.isBlank() ? config.uuidOverride : playerUuid.get();
+                    profile = Progression.parseProfile(HypixelApi.profiles(uuid, config.apiKey), uuid, config.profile);
+                    setStatus("Loaded " + profile.name() + (ah == null ? ". Run 'Scan AH' for AH flips and prices." : "."));
+                }
+            } catch (Exception e) {
+                setStatus("Error: " + e.getMessage());
+            } finally {
+                busy = false; recompute();
+            }
+        }, exec);
+    }
+
+    public CompletableFuture<Void> scanAuctions() {
+        if (busy) return CompletableFuture.completedFuture(null);
+        busy = true;
+        return CompletableFuture.runAsync(() -> {
+            try {
+                setStatus("Scanning Auction House...");
+                JsonObject first = HypixelApi.auctions(0);
+                int total = first.get("totalPages").getAsInt();
+                Market.AhIndex idx = new Market.AhIndex();
+                List<Market.Listing> all = Collections.synchronizedList(new ArrayList<>());
+                ingest(first, all);
+                AtomicInteger done = new AtomicInteger(1);
+                List<Future<?>> fs = new ArrayList<>();
+                ExecutorService pool = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r, "CezsHelper-AH"); t.setDaemon(true); return t; });
+                for (int p = 1; p < total; p++) {
+                    final int page = p;
+                    fs.add(pool.submit(() -> {
+                        try { ingest(HypixelApi.auctions(page), all); } catch (Exception ignored) {}
+                        int d = done.incrementAndGet();
+                        scanProgress = d / (double) total;
+                        setStatus("Scanning Auction House... " + d + "/" + total);
+                    }));
+                }
+                for (Future<?> f : fs) f.get();
+                pool.shutdown();
+                synchronized (all) { for (Market.Listing l : all) Market.add(idx, l); }
+                idx.scannedAt = System.currentTimeMillis();
+                ah = idx;
+                setStatus("AH scanned: " + idx.count + " BIN auctions.");
+            } catch (Exception e) {
+                setStatus("AH scan failed: " + e.getMessage());
+            } finally {
+                scanProgress = -1; busy = false; recompute();
+            }
+        }, exec);
+    }
+
+    private static void ingest(JsonObject page, List<Market.Listing> out) {
+        JsonArray arr = page.getAsJsonArray("auctions");
+        if (arr == null) return;
+        for (JsonElement el : arr) {
+            Market.Listing l = Market.toListing(el.getAsJsonObject());
+            if (l != null) out.add(l);
+        }
+    }
+
+    public synchronized void recompute() {
+        double b = profile == null ? 1e12 : balance(); // no profile yet: show flips without a budget cap
+        bzFlips = Market.bzFlips(bazaar, b, config.bazaarTax);
+        ahFlips = ah == null ? List.of() : Market.ahFlips(ah, b, config.minAhProfit);
+        if (profile != null) {
+            guide = Progression.buildGuide(progression, profile.xp(), tables, bazaar, ah);
+            recs = Progression.recommend(guide, b, bzFlips, ahFlips);
+        }
+        version.incrementAndGet();
+    }
+}

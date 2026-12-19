@@ -1,0 +1,135 @@
+{
+  "_comment": "CezsHelper progression guide. 'level' = the skill/Catacombs level where this tier is recommended. Item 'ids' are Hypixel SkyBlock item IDs, priced live from the Bazaar or lowest AH BIN (sets are summed). Edit freely - both the app and the mod read this file.",
+  "skills": {
+    "COMBAT": {
+      "name": "Combat",
+      "source": "SKILL_COMBAT",
+      "tiers": [
+        { "level": 0,  "title": "Starter",       "items": [
+          { "name": "Aspect of the End", "ids": ["ASPECT_OF_THE_END"] },
+          { "name": "Hardened Diamond Armor", "ids": ["HARDENED_DIAMOND_HELMET","HARDENED_DIAMOND_CHESTPLATE","HARDENED_DIAMOND_LEGGINGS","HARDENED_DIAMOND_BOOTS"] }
+        ], "tip": "Grind Hub, Spider's Den and The End mobs. Start Revenant Horror slayer as soon as you can." },
+        { "level": 12, "title": "Early slayers",  "items": [
+          { "name": "Raider Axe", "ids": ["RAIDER_AXE"] },
+          { "name": "Glacite Armor", "ids": ["GLACITE_HELMET","GLACITE_CHESTPLATE","GLACITE_LEGGINGS","GLACITE_BOOTS"] }
+        ], "tip": "Farm Revenant and Tarantula slayers for XP and coins." },
+        { "level": 18, "title": "Dragon armor",   "items": [
+          { "name": "Aspect of the Dragons", "ids": ["ASPECT_OF_THE_DRAGONS"] },
+          { "name": "Strong Dragon Armor", "ids": ["STRONG_DRAGON_HELMET","STRONG_DRAGON_CHESTPLATE","STRONG_DRAGON_LEGGINGS","STRONG_DRAGON_BOOTS"] }
+        ], "tip": "Sven and Voidgloom slayers become your main Combat XP source." },
+        { "level": 24, "title": "Crimson Isle",   "items": [
+          { "name": "Atomsplit Katana", "ids": ["ATOMSPLIT_KATANA"] },
+          { "name": "Crimson Armor", "ids": ["CRIMSON_HELMET","CRIMSON_CHESTPLATE","CRIMSON_LEGGINGS","CRIMSON_BOOTS"] }
+        ], "tip": "Crimson Isle opens at Combat 24: do Kuudra, dailies and Blaze slayer." },
+        { "level": 30, "title": "Late game",      "items": [
+          { "name": "Juju Shortbow", "ids": ["JUJU_SHORTBOW"] },
+          { "name": "Final Destination Armor", "ids": ["FINAL_DESTINATION_HELMET","FINAL_DESTINATION_CHESTPLATE","FINAL_DESTINATION_LEGGINGS","FINAL_DESTINATION_BOOTS"] }
+        ], "tip": "Push higher-tier Kuudra and Voidgloom T4 for money." },
+        { "level": 40, "title": "Endgame",        "items": [
+          { "name": "Terminator", "ids": ["TERMINATOR"] }
+        ], "tip": "Combat 50+ is mostly from slayers and dungeon runs." }
+      ]
+    },
+    "FISHING": {
+      "name": "Fishing",
+      "source": "SKILL_FISHING",
+      "tiers": [
+        { "level": 0,  "title": "Starter",        "items": [
+          { "name": "Prismarine Rod", "ids": ["PRISMARINE_ROD"] },
+          { "name": "Angler Armor", "ids": ["ANGLER_HELMET","ANGLER_CHESTPLATE","ANGLER_LEGGINGS","ANGLER_BOOTS"] }
+        ], "tip": "Fish in the Hub or Spider's Den; Squid and Sea Walkers give early XP." },
+        { "level": 10, "title": "Challenging Rod","items": [
+          { "name": "Challenging Rod", "ids": ["CHALLENGING_ROD"] }
+        ], "tip": "Fish in Water at the Park or Backwater Bayou." },
+        { "level": 15, "title": "Rod of Champions","items": [
+          { "name": "Rod of Champions", "ids": ["ROD_OF_CHAMPIONS"] }
+        ], "tip": "Do Fishing Festivals during Marina for Shark fins." },
+        { "level": 20, "title": "Rod of Legends", "items": [
+          { "name": "Rod of Legends", "ids": ["ROD_OF_LEGENDS"] }
+        ], "tip": "Start Spooky and Winter fishing events." },
+        { "level": 24, "title": "Shark tier",     "items": [
+          { "name": "Rod of the Sea", "ids": ["ROD_OF_THE_SEA"] },
+          { "name": "Shark Scale Armor", "ids": ["SHARK_SCALE_HELMET","SHARK_SCALE_CHESTPLATE","SHARK_SCALE_LEGGINGS","SHARK_SCALE_BOOTS"] }
+        ], "tip": "Water sea creatures in the Crystal Hollows or Jerry's Workshop." },
+        { "level": 27, "title": "Lava fishing",   "items": [
+          { "name": "Hellfire Rod", "ids": ["HELLFIRE_ROD"] },
+          { "name": "Thunder Armor", "ids": ["THUNDER_HELMET","THUNDER_CHESTPLATE","THUNDER_LEGGINGS","THUNDER_BOOTS"] }
+        ], "tip": "Lava fish on the Crimson Isle for Thunder and Lord Jawbus." },
+        { "level": 35, "title": "Magma Lord",     "items": [
+          { "name": "Magma Lord Armor", "ids": ["MAGMA_LORD_HELMET","MAGMA_LORD_CHESTPLATE","MAGMA_LORD_LEGGINGS","MAGMA_LORD_BOOTS"] }
+        ], "tip": "Hunt Lord Jawbus and Thunder in the Crimson Isle lava pools." }
+      ]
+    },
+    "MINING": {
+      "name": "Mining",
+      "source": "SKILL_MINING",
+      "tiers": [
+        { "level": 0,  "title": "Starter",        "items": [
+          { "name": "Stonk", "ids": ["STONK_PICKAXE"] },
+          { "name": "Lapis Armor", "ids": ["LAPIS_ARMOR_HELMET","LAPIS_ARMOR_CHESTPLATE","LAPIS_ARMOR_LEGGINGS","LAPIS_ARMOR_BOOTS"] }
+        ], "tip": "Mine in the Deep Caverns; Lapis armor gives bonus XP." },
+        { "level": 12, "title": "Dwarven Mines",  "items": [
+          { "name": "Mithril Drill SX-R226", "ids": ["MITHRIL_DRILL_1"] },
+          { "name": "Mineral Armor", "ids": ["MINERAL_HELMET","MINERAL_CHESTPLATE","MINERAL_LEGGINGS","MINERAL_BOOTS"] }
+        ], "tip": "Mine Mithril and do commissions to level Heart of the Mountain." },
+        { "level": 20, "title": "Titanium",       "items": [
+          { "name": "Titanium Drill DR-X355", "ids": ["TITANIUM_DRILL_1"] }
+        ], "tip": "Get HOTM 3+ and enter the Crystal Hollows." },
+        { "level": 28, "title": "Gemstones",      "items": [
+          { "name": "Gemstone Drill LT-522", "ids": ["GEMSTONE_DRILL_1"] },
+          { "name": "Sorrow Armor", "ids": ["SORROW_HELMET","SORROW_CHESTPLATE","SORROW_LEGGINGS","SORROW_BOOTS"] }
+        ], "tip": "Gemstone mining and Glacite Mineshafts are strong money makers." },
+        { "level": 36, "title": "Divan's",        "items": [
+          { "name": "Divan's Drill", "ids": ["DIVAN_DRILL"] },
+          { "name": "Divan's Armor", "ids": ["DIVAN_HELMET","DIVAN_CHESTPLATE","DIVAN_LEGGINGS","DIVAN_BOOTS"] }
+        ], "tip": "Push HOTM 10 and Glacite Mineshafts." }
+      ]
+    },
+    "DUNGEONS": {
+      "name": "Dungeons",
+      "source": "CATACOMBS",
+      "tiers": [
+        { "level": 0,  "title": "Floors 1-3",     "items": [
+          { "name": "Bonzo's Staff", "ids": ["BONZO_STAFF"] },
+          { "name": "Bonzo's Mask", "ids": ["BONZO_MASK"] }
+        ], "tip": "Run F1-F3 to level Catacombs and your class." },
+        { "level": 12, "title": "Floors 4-5",     "items": [
+          { "name": "Livid Dagger", "ids": ["LIVID_DAGGER"] },
+          { "name": "Spirit Sceptre", "ids": ["BAT_WAND"] },
+          { "name": "Shadow Assassin Armor", "ids": ["SHADOW_ASSASSIN_HELMET","SHADOW_ASSASSIN_CHESTPLATE","SHADOW_ASSASSIN_LEGGINGS","SHADOW_ASSASSIN_BOOTS"] }
+        ], "tip": "F5 is great Catacombs XP; Spirit Mask is a strong drop." },
+        { "level": 20, "title": "Floor 6",        "items": [
+          { "name": "Giant's Sword", "ids": ["GIANTS_SWORD"] },
+          { "name": "Precursor Eye", "ids": ["PRECURSOR_EYE"] }
+        ], "tip": "Run F6 for Giant's Sword and Necromancer drops." },
+        { "level": 24, "title": "Floor 7",        "items": [
+          { "name": "Hyperion", "ids": ["HYPERION"] },
+          { "name": "Necron's Armor", "ids": ["POWER_WITHER_HELMET","POWER_WITHER_CHESTPLATE","POWER_WITHER_LEGGINGS","POWER_WITHER_BOOTS"] },
+          { "name": "Storm's Armor", "ids": ["WISE_WITHER_HELMET","WISE_WITHER_CHESTPLATE","WISE_WITHER_LEGGINGS","WISE_WITHER_BOOTS"] }
+        ], "tip": "Learn F7 terminals; Wither armor matches your class." },
+        { "level": 30, "title": "Master Mode",    "items": [
+          { "name": "Terminator", "ids": ["TERMINATOR"] }
+        ], "tip": "Master Mode floors give the best Catacombs XP and loot." }
+      ]
+    },
+    "FORAGING": {
+      "name": "Foraging",
+      "source": "SKILL_FORAGING",
+      "tiers": [
+        { "level": 0,  "title": "Starter",        "items": [
+          { "name": "Jungle Axe", "ids": ["JUNGLE_AXE"] },
+          { "name": "Efficient Axe", "ids": ["EFFICIENT_AXE"] }
+        ], "tip": "Chop at The Park; buy a Jungle Axe early." },
+        { "level": 10, "title": "Treecapitator",  "items": [
+          { "name": "Treecapitator", "ids": ["TREECAPITATOR_AXE"] }
+        ], "tip": "Treecapitator is the big early speed jump." },
+        { "level": 20, "title": "Galatea",        "items": [
+          { "name": "Treecapitator", "ids": ["TREECAPITATOR_AXE"] }
+        ], "tip": "Forage on Galatea and rush Heart of the Forest to at least Tier III." },
+        { "level": 30, "title": "Helix",          "items": [
+          { "name": "Helix Armor", "ids": ["HELIX_HELMET","HELIX_CHESTPLATE","HELIX_LEGGINGS","HELIX_BOOTS"] }
+        ], "tip": "Helix Log collection unlocks Helix armor and the Lumberjack Artifact." }
+      ]
+    }
+  }
+}

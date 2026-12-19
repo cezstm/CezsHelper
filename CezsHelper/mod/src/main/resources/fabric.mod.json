@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "cezshelper",
+  "version": "${version}",
+  "name": "CezsHelper",
+  "description": "Hypixel SkyBlock helper: Bazaar and Auction House flips for your bank balance, a progression guide for Fishing, Combat, Mining, Dungeons and Foraging, and what to do next. Open with /cezshelper.",
+  "authors": ["Cezs"],
+  "license": "MIT",
+  "icon": "assets/cezshelper/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.cezs.cezshelper.client.CezsHelperClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_dep}",
+    "java": ">=25"
+  }
+}
