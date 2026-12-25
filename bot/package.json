@@ -1,0 +1,17 @@
+{
+  "name": "cezshelper-bot",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "bundle": "esbuild src/interactions.ts src/daily.ts src/setup.ts --bundle --platform=node --format=esm --target=node22 --outdir=api",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "esbuild": "^0.25",
+    "typescript": "^5"
+  }
+}
